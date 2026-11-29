@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.8 - 2026-11-30
+
+### Skills
+
+- Principle references now use the registered `principle-*` skill names, so `skill://principle-...` resolves instead of returning an unknown skill.
+- Playbook cross-references name their target file, and `benchmark-checklist` points at the Perf issue and Hillclimb playbooks with full `skill://` URIs.
+- CI guards reject bare principle names, coordinated plural clauses, unregistered `principle-*` names, pathless playbook references, and non-`skill://` benchmark paths.
+
+### Upstream sync
+
+- The nine edited upstream files are now `local` entries in `upstream.json`, with reasons and test artifacts, so the next sync does not overwrite them.
+
 ## 0.3.7 - 2026-11-29
 
 ### Poteto Mode
