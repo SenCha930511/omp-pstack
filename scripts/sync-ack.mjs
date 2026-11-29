@@ -455,6 +455,12 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === SCRIPT_PA
     if (options.adapt.length > 0) console.log(`cursor.adaptedSkills added: ${options.adapt.join(", ")}`);
     if (options.exclude.length > 0) console.log(`cursor.excludedSkills added: ${options.exclude.join(", ")}`);
     if (result.pending) console.log("pending ack incomplete");
+    if (!options.adaptOnly) {
+      execFileSync(process.execPath, [path.join(options.root, "scripts", "refresh-generated.mjs")], {
+        cwd: options.root,
+        stdio: "inherit",
+      });
+    }
   } catch (error) {
     console.error(USAGE);
     console.error(error.message);

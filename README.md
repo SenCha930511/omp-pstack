@@ -258,3 +258,7 @@ The ack verifies the clone HEAD and skills tree, accepts the pending copies,
 reclassifies the adapted skills, and advances the manifest and config together.
 Use `--adapt-only --adapt <skill>` to record a partial port without advancing
 the baseline.
+
+The sync workflow and `sync:ack` refresh `docs/skills.md` and
+`proofs/install.json` before `npm run check`, so the generated files match
+the synced tree.

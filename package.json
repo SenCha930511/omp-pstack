@@ -75,6 +75,7 @@
     "test:packed": "node scripts/test-packed.mjs",
     "test:marketplace": "node scripts/test-marketplace.mjs",
     "proof:install": "node scripts/proof-install.mjs",
+    "refresh:generated": "node scripts/refresh-generated.mjs",
     "test:proof": "node scripts/verify-install-proof.mjs --discovery",
     "test:proof-script": "node --test scripts/test-install-proof.mjs",
     "test": "npm run test:skills && npm run test:extension",

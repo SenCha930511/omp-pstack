@@ -110,6 +110,16 @@ jobs:
       - name: Verify the upstream inventory
         run: node scripts/check-upstream.mjs --cursor-dir "$RUNNER_TEMP/upstream/cursor-plugins"
 
+      - name: Refresh generated files
+        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          mode=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP + "/upstream/summary.json", "utf8")).mode')
+          if [ "$DRY_RUN" != "true" ] && [ "$mode" = "pr" ]; then
+            node scripts/refresh-generated.mjs
+          fi
+
       - name: Verify synced repository
         env:
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
