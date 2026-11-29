@@ -453,11 +453,11 @@
     },
     {
       "path": "skills/statechart/SKILL.md",
-      "sha256": "ca7b3e43b1ddc4fb2425a33960f9390357323a869e1d921b6e2aff4f3004d55e"
+      "sha256": "b43d453c3ce13b94128fe3eb3bd73fab88b584799bd99e1bd1e3905dec50a62f"
     },
     {
       "path": "skills/statechart/references/render.md",
-      "sha256": "8cca446eb0c8f87f2ef7b97c4b149f59aacdc153134b4217c4bcde09b10ac3c4"
+      "sha256": "f2f97456246a8ee2d06e2999b347248dd9697ead0b73be3d30030eefad1e1a9b"
     },
     {
       "path": "skills/statechart/scripts/backends/cfg.ts",
@@ -524,6 +524,94 @@
       "sha256": "058df69d1184029e55d7e81b4fd37a6dc8557c9208979fb7032482d5ab0db448"
     },
     {
+      "path": "skills/statechart/scripts/lean/Extract.lean",
+      "sha256": "61facbc8670af16694ce8ebdf46d1952f2cc17ccb21fcbdda7bb913f638a973e"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/lemma-chart.ts",
+      "sha256": "c90c125007747336a47c49c5c07fdbb414fd77773d7f58f1d526fd92a05472e4"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/mermaid.ts",
+      "sha256": "d199fc34b2d7fe880ccccdfb19c2a27808d9cbbaf9300b5ae84034f369d70e7d"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/proof-chart.ts",
+      "sha256": "e6655614a47d6319579588899daa59ebb45806721e0d04504b26e12d276de9f3"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/backends/report.ts",
+      "sha256": "794fc1df2b7321d6d8f3c3e3879f84b50c29fffbdc7018c91a611d7508fa05c2"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/frontends/facts.ts",
+      "sha256": "cbeff21342242e5ed0f714e5c3c930ca3dcf40513bdf89bd1b0fa9f5eb505759"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/frontends/view.ts",
+      "sha256": "deaaf238594b757b95ecf1632411b4b61bf6a34e78421535e839a9fe718e8260"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/ir.ts",
+      "sha256": "98cd1b1ee803e6ff91610e630dd371330571664ae2053c64cf932b6dd84a0503"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/attribute.ts",
+      "sha256": "dbe3315db2d3dcb32998dbed0cfeec6bc5360b55dbc3e4fee4c5f12e079176ab"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/blocks.ts",
+      "sha256": "109a3e45ee6f27f986e55ac327a47939615c67b55f8ee4ff9ab7850b58ebfe99"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/budget.ts",
+      "sha256": "49869391e08720abb1e75e5dc8ebf1fe83ed83f80d8810d8b6628d10f27cfae9"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/check.ts",
+      "sha256": "89cae883e2e5592abfff145ad1286c12953d7a5476eb68da747c7fc4d7fc0ace"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/contract.ts",
+      "sha256": "f5ff285e501409e3e7f9b2e36d6ff275e2e2bc2b9f856a9367adf684e0c27911"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/fold.ts",
+      "sha256": "02ad1e9839a7b8cd531311ff4354a63b47537682d9ab142aa010bcc4579ca907"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/inline.ts",
+      "sha256": "bbf380d3d6808c8cb728c4f42cfbd8418514903f656916d8ad7a2f01d53d6ba0"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/mark.ts",
+      "sha256": "4516f74b77b0881d1c835daa1d963d8524d270e38c00da0741479d9b0e991a45"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/reduce.ts",
+      "sha256": "ad0c7405e9362ddc32d609fcefbc290270046bcf693f022ab9e419221de16151"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/trust.ts",
+      "sha256": "ca1796c6b94d6ab25025d0b27ea4944973ec24ad4a594fb80a20e507097d848c"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/passes/view-lemmas.ts",
+      "sha256": "c119f8fcc76dfcf8e0fae348abd44772dd37fdbab710d86725b6eec9a49310f8"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/pipeline.ts",
+      "sha256": "d52436adf46a06c01d14e587a5ef1b2067647927415f82726fb4e6ad44791a2e"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/run.ts",
+      "sha256": "ae42db5267daf109f64c73908bcec379908582862091a34273324303cf148257"
+    },
+    {
+      "path": "skills/statechart/scripts/lean/toolchain.ts",
+      "sha256": "765eb8738cd597b8b07618d121677e96729ccfdb7b9b8e182f0caacfc9add65d"
+    },
+    {
       "path": "skills/statechart/scripts/package.json",
       "sha256": "2c36842f391275b0f343a38947560adee155fab4a744eacef1e595e9f07c4e3d"
     },
@@ -573,7 +661,7 @@
     },
     {
       "path": "skills/statechart/scripts/statechart.ts",
-      "sha256": "5d5feff7d78204c828a8e30d531d23419234a81a7149dc3e48efb08dd770d6c1"
+      "sha256": "52c00116bfb1a956882f00923c14c88c560a0fb6989953da746447cae25649a6"
     },
     {
       "path": "skills/statechart/scripts/tsconfig.json",
@@ -581,7 +669,7 @@
     },
     {
       "path": "skills/statechart/scripts/worker.ts",
-      "sha256": "1f18ed5ef806982e05e8a40fc217e88257700b28b63cb4acbd647872f85f782b"
+      "sha256": "9a2ef071a41d68a93d67b4723558307d09bfbf9ff7c17591d5d797710a589f58"
     },
     {
       "path": "skills/swarm/SKILL.md",
@@ -617,7 +705,7 @@
     }
   ],
   "observations": {
-    "packageFileCount": 145,
+    "packageFileCount": 167,
     "discoveredSkillNames": [
       "architect",
       "arena",
