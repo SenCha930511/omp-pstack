@@ -4,7 +4,7 @@
   "command": "npm run proof:install",
   "package": {
     "name": "omp-pstack",
-    "version": "0.3.6"
+    "version": "0.3.7"
   },
   "inputs": [
     {
@@ -45,7 +45,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "46920f98f43af5d96419abb3ebb848dfcd6cf3e9607d304e7a832a8c558cf30a"
+      "sha256": "fb93875872e6d200af806941b723d153e1abe3590caa12f5bdfd6bdf6fafdff8"
     },
     {
       "path": "scripts/command-probe.mjs",
@@ -161,7 +161,7 @@
     },
     {
       "path": "skills/poteto-help/SKILL.md",
-      "sha256": "b8a4d5c9160b4c59500611482f36835da5cd3f1127158d2dbecb079fef89ae37"
+      "sha256": "3b84ef1a5d9688537e3453f895723b8152212efaabd31c300f392fe9b9babaaa"
     },
     {
       "path": "skills/poteto-help/references/prompting.md",
@@ -173,7 +173,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "daa893a589caf35e1151a9b0c3b6b638e211b428be63b997fd7c57e804f87a80"
+      "sha256": "fd7288dfb8f03d26ac221214bea53bb6dd514ee0850196449279548ce8aabdc9"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
@@ -441,7 +441,7 @@
     },
     {
       "path": "skills/show-me-your-work/SKILL.md",
-      "sha256": "6c3b9d2bbcdc7267a3a5f5fdf1257e8d0a752e6f3db5a27bb50298891c2b5011"
+      "sha256": "72d2442ea6829776bac3201e9759d4173953903e004d7a93b6cf78a8723fe504"
     },
     {
       "path": "skills/show-me-your-work/references/decision-log-template.tsv",

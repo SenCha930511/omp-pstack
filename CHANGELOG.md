@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.7 - 2026-11-29
+
+### Poteto Mode
+
+- Independent review now routes to `reviewer`; code-writing stays on `poteto-agent`, and live verification stays on `poteto-agent` or `task`.
+- `show-me-your-work` names `reviewer` for the cross-model trail review.
+
 ## 0.3.6 - 2026-11-29
 
 ### Poteto Mode
