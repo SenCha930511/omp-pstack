@@ -15,7 +15,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
 3. Pick the runners from the configured panel models: when `task.perCallModel` is on, use models listed in `task.perCallModelAllow` and pass each seat's model as the per-call `model`; with no pool configured, take the parent model for each seat. Pick the `thinking` level the work needs per the Subagents section of the **poteto-mode** skill. Prefer seats on different model families, judged by each model's own ID or family name rather than by its provider. Two models from the same provider can belong to different families, and two models from different providers can belong to the same family. If a seat's model cannot be resolved or is not authorized, record the dropout and report the configuration problem; do not substitute another model. Spawn more when the arena covers multiple design directions. Same model N times when the work is generation-bound rather than judgment-sensitive.
-4. Give each candidate its own output location (a git worktree where possible, otherwise a fresh directory under the OS temp dir, `$TMPDIR` or `/tmp` on POSIX and `%TEMP%` on Windows, like `arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
+4. Give each candidate its own output location (a git worktree where possible, otherwise a fresh directory under the OS temp dir, `$TMPDIR` or `/tmp` on POSIX and `%TEMP%` on Windows, like `arena-<slug>/candidate-<n>/`), per the **principle-separate-before-serializing-shared-state** skill.
 
 ## Phase B: Fan out
 
@@ -35,13 +35,13 @@ Pick the base a future maintainer can extend most easily without breaking invari
 
 ## Phase E: Graft
 
-Walk each losing candidate once more for what is worth porting into the base, usually one or two things per candidate, not most of it. Fold each graft in by hand, per the **redesign-from-first-principles** principle skill, so the result stays coherent under one mental model. Don't paste mechanically.
+Walk each losing candidate once more for what is worth porting into the base, usually one or two things per candidate, not most of it. Fold each graft in by hand, per the **principle-redesign-from-first-principles** skill, so the result stays coherent under one mental model. Don't paste mechanically.
 
 If the candidates converge on one shape, that is strong agreement. Note it and ship the consensus shape. No graft is needed. If they wildly diverge, Phase A was under-specified. Reframe and re-run rather than averaging the divergence.
 
 ## Phase F: Verify
 
-Verify the synthesized artifact like any other output, per the **prove-it-works** principle skill. If verification finds a problem the arena missed, either Phase A was wrong (re-frame and re-run) or a candidate caught it and you missed the graft (go back to Phase E). Don't paper over it.
+Verify the synthesized artifact like any other output, per the **principle-prove-it-works** skill. If verification finds a problem the arena missed, either Phase A was wrong (re-frame and re-run) or a candidate caught it and you missed the graft (go back to Phase E). Don't paper over it.
 
 ## Outputs
 
