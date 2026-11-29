@@ -294,6 +294,7 @@ function buildReport(config, summary, cursorCommits) {
     lines.push(
       "- `--reason` and `--tests` are required for any newly localized file. Reuse the reason for a skill's files or pass one per ack run.",
       "- The ack verifies the clone HEAD and skills tree, accepts the pending copied files, reclassifies the adapted skills, advances the manifest and `cursor.lastSyncedSha` together, and clears `pending`.",
+      "- The ack refreshes `docs/skills.md` and `proofs/install.json` after it advances the pin, so `npm run check` runs against current generated files.",
       "",
     );
   }
