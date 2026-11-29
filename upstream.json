@@ -41,7 +41,11 @@
       "target": "skills/benchmark-checklist/SKILL.md",
       "blob": "88546fa684c003625a13d61b975ced97b8fcb90e",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Points at the Perf issue and Hillclimb playbook files so the references resolve.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/blast-radius/SKILL.md",
@@ -108,7 +112,11 @@
       "target": "skills/figure-it-out/SKILL.md",
       "blob": "625a53c4d8be54dcca071952859aeaa1e0ccff9c",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names in its principle references.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/how/SKILL.md",
@@ -345,7 +353,11 @@
       "target": "skills/poteto-mode/playbooks/multi-phase-plan.md",
       "blob": "8ddcfc7aec9ab5fc5962b1037d58880e09ca7307",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names in its principle references.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/poteto-mode/playbooks/opening-a-pr.md",
@@ -381,7 +393,12 @@
       "target": "skills/poteto-mode/playbooks/prototype.md",
       "blob": "18bedc7e9249d180f9198d5b4b13e3817d41d281",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names and names the Feature playbook file in its cross-reference.",
+      "tests": [
+        "tests/skills.test.mjs",
+        "tests/extension.test.ts"
+      ]
     },
     {
       "source": "pstack/skills/poteto-mode/playbooks/refactoring.md",
@@ -399,7 +416,11 @@
       "target": "skills/poteto-mode/playbooks/runtime-forensics.md",
       "blob": "8364ce4f1e7b0fd006f06c4bd0f70f68a902cdaf",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names in its principle references.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/poteto-mode/playbooks/session-pickup.md",
@@ -428,14 +449,23 @@
       "target": "skills/poteto-mode/playbooks/trace-forensics.md",
       "blob": "2aec6f16451cc939348ac65fb90aaa77d431cefa",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Names the Runtime forensics playbook file in its cross-reference.",
+      "tests": [
+        "tests/extension.test.ts"
+      ]
     },
     {
       "source": "pstack/skills/poteto-mode/playbooks/visual-parity.md",
       "target": "skills/poteto-mode/playbooks/visual-parity.md",
       "blob": "248830ec74a593fc22143a842026388f92f1b9f4",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names and names the Opening a PR playbook file in its cross-reference.",
+      "tests": [
+        "tests/skills.test.mjs",
+        "tests/extension.test.ts"
+      ]
     },
     {
       "source": "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md",
@@ -4345,14 +4375,22 @@
       "target": "skills/typescript-best-practices/SKILL.md",
       "blob": "e1e5aa7c97ed39c425d60d933a96424a3f14539e",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names in its principle references.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/typescript-best-practices/references/patterns.md",
       "target": "skills/typescript-best-practices/references/patterns.md",
       "blob": "f8dd99b63ecb469a090b8fa0a7e235d3239cb9ec",
       "mode": "100644",
-      "rule": "verbatim"
+      "rule": "local",
+      "reason": "Uses registered principle-* skill names in its principle references.",
+      "tests": [
+        "tests/skills.test.mjs"
+      ]
     },
     {
       "source": "pstack/skills/unslop/SKILL.md",
