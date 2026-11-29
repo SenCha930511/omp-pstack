@@ -13,9 +13,6 @@ agents, adapted for **omp (oh-my-pi)**. This is an omp-only fork of
 [`@casualjim/pi-pstack`](https://github.com/casualjim/pi-mimir), which is a fork
 of [Cursor's pstack](https://github.com/cursor/plugins/tree/main/pstack).
 
-The skills use omp's native tools. There is no pi-herdr-agents dependency and
-no `subagent` tool registration.
-
 ## Install
 
 From this repo's own marketplace:
