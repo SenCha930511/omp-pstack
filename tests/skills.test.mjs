@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +43,44 @@ test("local Markdown links resolve to real files", () => {
       assert.ok(existsSync(join(dirname(file), target)), `${file}: broken local link ${raw}`);
     }
   }
+});
+
+test("principle references use registered skill names", () => {
+  const registered = new Set(skillNames);
+  const failures = [];
+  for (const file of walkMarkdown(skillsDir)) {
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(/\*\*(?!principle-)([a-z][a-z-]+)\*\*[^.\n]*?\s+principle\s+skills?\b/g)) {
+      failures.push(`${relative(root, file)}: ${match[0]}`);
+    }
+    for (const match of text.matchAll(/\*\*[a-z][a-z-]+\*\*[^.\n]*?\s+skills?\b/g)) {
+      const names = [...match[0].matchAll(/\*\*([a-z][a-z-]+)\*\*/g)].map((entry) => entry[1]);
+      if (!names[0]?.startsWith("principle-")) continue;
+      for (const name of names.filter((entry) => entry.startsWith("principle-"))) {
+        if (!registered.has(name)) {
+          failures.push(`${relative(root, file)}: **${name}** is not a registered skill`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, [], "use **principle-<name>** skill; bare names are not registered");
+});
+
+test("benchmark checklist points at playbook files", () => {
+  const text = readFileSync(join(skillsDir, "benchmark-checklist/SKILL.md"), "utf8");
+  const failures = [];
+  for (const [label, file] of [["Perf issue", "perf-issue.md"], ["Hillclimb", "hillclimb.md"]]) {
+    const uri = `skill://poteto-mode/playbooks/${file}`;
+    const lines = text.split(/\r?\n/).filter((candidate) => candidate.includes(`**${label}**`));
+    if (lines.length === 0) failures.push(`${label}: missing reference`);
+    for (const line of lines) {
+      if (!line.includes(`\`${uri}\``)) failures.push(`${label}: missing \`${uri}\``);
+    }
+    if (!existsSync(join(skillsDir, "poteto-mode/playbooks", file))) {
+      failures.push(`${label}: missing playbooks/${file}`);
+    }
+  }
+  assert.deepEqual(failures, []);
 });
 
 test("every skill has name and description frontmatter", () => {

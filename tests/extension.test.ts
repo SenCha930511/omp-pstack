@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import {
@@ -221,6 +221,43 @@ describe("interaction", () => {
     expect(preferredAskTool({ getActiveTools: () => ["read", "ask", "bash"] })).toBe("ask");
     expect(preferredAskTool({})).toBeUndefined();
   });
+});
+
+test("playbook cross-references name their target file", () => {
+  const playbooks = readdirSync(path.join("skills/poteto-mode/playbooks"))
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => `skills/poteto-mode/playbooks/${file}`);
+  const playbookFiles = new Set(playbooks.map((file) => path.basename(file)));
+  const targets = [
+    { label: "Opening a PR", path: "playbooks/opening-a-pr.md", self: "opening-a-pr.md" },
+    { label: "Feature", path: "playbooks/feature.md", self: "feature.md" },
+    { label: "Runtime forensics", path: "playbooks/runtime-forensics.md", self: "runtime-forensics.md" },
+  ];
+  const failures: string[] = [];
+  for (const target of targets) {
+    if (!playbookFiles.has(target.self)) failures.push(`missing target ${target.path}`);
+  }
+  for (const file of playbooks) {
+    const base = path.basename(file);
+    const lines = readFileSync(file, "utf8").split(/\r?\n/);
+    for (const [index, line] of lines.entries()) {
+      for (const target of targets) {
+        if (base === target.self) continue;
+        const marker = `**${target.label}**`;
+        let from = 0;
+        while (true) {
+          const at = line.indexOf(marker, from);
+          if (at === -1) break;
+          const after = line.slice(at + marker.length);
+          if (!after.includes(`\`${target.path}\``)) {
+            failures.push(`${file}:${index + 1}: **${target.label}** is missing \`${target.path}\``);
+          }
+          from = at + marker.length;
+        }
+      }
+    }
+  }
+  expect(failures).toEqual([]);
 });
 
 describe("pstackExtension", () => {
