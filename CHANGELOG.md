@@ -15,7 +15,7 @@
 
 ### Docs
 
-- Added `CONTRIBUTING.md` with local setup, skill and upstream sync rules, the pull request checks, and the release runbook.
+- Added `CONTRIBUTING.md` with local setup, skill and upstream sync rules, and the pull request checks.
 
 ## 0.3.4 - 2026-11-28
 

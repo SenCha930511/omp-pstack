@@ -228,10 +228,9 @@ Markdown links, stale Cursor references, unsupported agent fields,
 and extension behavior. `npm run typecheck` checks both the extension sources
 and the test sources. `npm run check` runs all checks including version
 consistency, extension load-graph verification, release and upstream-sync script
-tests, and clean tarball installation against `omp`. Use
-`npm run release:bump <X.Y.Z>` when preparing a new release version.
+tests, and clean tarball installation against `omp`.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, the upstream sync rules, the pull request checks, and the release runbook.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, the upstream sync rules, and the pull request checks.
 
 ### Upstream sync
 

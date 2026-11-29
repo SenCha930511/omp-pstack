@@ -138,29 +138,6 @@ The `Protect main` ruleset requires these checks and a strict up-to-date branch:
 
 Pull request CI has read-only repository access and no secrets. Do not add live model calls, credentialed sessions, or generated caches to the PR suite.
 
-## Release runbook
-
-Pull request validation and releases are separate. Never create a tag or publish a package to test CI.
-
-1. Choose the next stable version. Run `npm run release:bump X.Y.Z`. The helper updates the three version declarations in `package.json` and `package-lock.json` and refuses an inconsistent tree.
-2. Add a `## X.Y.Z - YYYY-MM-DD` section at the top of `CHANGELOG.md`. The first visible version heading must match the version and a real date.
-3. Run `npm run proof:install` and then `npm run check`. Confirm the package contents.
-4. Run `node scripts/check-release-versions.mjs --release --tag vX.Y.Z --notes-output <file>`. The release mode checks the tag, the changelog section, and the release notes.
-5. Open and merge the release pull request through the protected flow. Use rebase.
-6. Update your local `main` to the merge commit, confirm the commit, and tag it:
-
-```sh
-git switch main
-git pull --ff-only origin main
-git log -1 --oneline
-git tag vX.Y.Z
-git push origin vX.Y.Z
-```
-
-The tag must be reachable from `origin/main`. The `Release` workflow verifies the tag and metadata, runs `npm run check`, packs and verifies the exact tarball, publishes to npm with OIDC and provenance under the `npm-publish` environment, checks the registry integrity, and creates the GitHub release. `Release dry run` verifies an existing tag without publishing.
-
-Never reuse, move, or retarget a tag. Publish one tag at a time. If the version is older than the npm `latest` tag, the workflow publishes under `backfill` and keeps the GitHub release out of Latest. Do not add a long-lived `NPM_TOKEN`. The workflow uses npm trusted publishing.
-
 ## Security and licensing
 
 Do not commit credentials, tokens, session logs, or personal configuration. Report a vulnerability privately to the maintainer, not in a public issue.
