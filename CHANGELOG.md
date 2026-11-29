@@ -11,6 +11,11 @@
 ### Sync workflow
 
 - The upstream sync workflow refreshes `docs/skills.md` and `proofs/install.json` before `npm run check`, and `sync:ack` does the same after it advances the pin.
+- Fixed `sync:ack --tests` so a newly localized file can record its test artifact. The parser now initializes the test list.
+
+### Docs
+
+- Added `CONTRIBUTING.md` with local setup, skill and upstream sync rules, the pull request checks, and the release runbook.
 
 ## 0.3.4 - 2026-11-28
 

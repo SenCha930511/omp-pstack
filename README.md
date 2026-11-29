@@ -231,6 +231,8 @@ consistency, extension load-graph verification, release and upstream-sync script
 tests, and clean tarball installation against `omp`. Use
 `npm run release:bump <X.Y.Z>` when preparing a new release version.
 
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, the upstream sync rules, the pull request checks, and the release runbook.
+
 ### Upstream sync
 
 `.github/workflows/upstream-sync.yml` runs daily to track

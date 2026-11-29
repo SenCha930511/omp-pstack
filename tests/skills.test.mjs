@@ -25,6 +25,7 @@ const agentsDir = join(root, "agents");
 const agentFiles = readdirSync(agentsDir).filter((name) => name.endsWith(".md"));
 const docFiles = [
   join(root, "README.md"),
+  join(root, "CONTRIBUTING.md"),
   ...skillMarkdown,
   ...agentFiles.map((name) => join(agentsDir, name)),
   ...walkMarkdown(join(root, "docs")),
