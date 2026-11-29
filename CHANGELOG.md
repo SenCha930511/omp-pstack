@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.5 - 2026-11-29
+
+### Upstream sync
+
+- Synced `cursor/plugins/pstack` to `4d5593e`. `/statechart` now compiles Lean 4 proofs into lemma dependency charts, proof trees, and audit reports, and flags `sorry`, failing steps, native code, and custom axioms.
+- Added 21 Lean analysis files under `skills/statechart/scripts/lean/`, 7 Lean test files, and 10 corpus fixtures under `skills/statechart/scripts/test/lean-corpus/`.
+- Updated `statechart/SKILL.md` and `references/render.md` for the TLA+ and Lean workflows. `docs/skills.md` and `proofs/install.json` now match the synced tree.
+
+### Sync workflow
+
+- The upstream sync workflow refreshes `docs/skills.md` and `proofs/install.json` before `npm run check`, and `sync:ack` does the same after it advances the pin.
+
 ## 0.3.4 - 2026-11-28
 
 ### Install
