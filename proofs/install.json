@@ -4,7 +4,7 @@
   "command": "npm run proof:install",
   "package": {
     "name": "omp-pstack",
-    "version": "0.3.5"
+    "version": "0.3.6"
   },
   "inputs": [
     {
@@ -45,7 +45,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "5ffd125ffcf496c6cc1a509042fc379b25a5db0382799d664b5d4ddb349d8665"
+      "sha256": "46920f98f43af5d96419abb3ebb848dfcd6cf3e9607d304e7a832a8c558cf30a"
     },
     {
       "path": "scripts/command-probe.mjs",
@@ -173,7 +173,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "937cf8c8aca4f001b4ae6c72e8a20c94a34a107e0b6dfc0545f7dc305958b5ec"
+      "sha256": "daa893a589caf35e1151a9b0c3b6b638e211b428be63b997fd7c57e804f87a80"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.6 - 2026-11-29
+
+### Poteto Mode
+
+- A subagent named by the user now wins over the default `poteto-agent`.
+
 ## 0.3.5 - 2026-11-29
 
 ### Upstream sync
