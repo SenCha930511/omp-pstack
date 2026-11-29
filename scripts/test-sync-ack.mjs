@@ -44,6 +44,8 @@ function makeFixture({ localFiles = {}, adaptedSkills = [] } = {}) {
   fs.mkdirSync(path.join(root, ".github"), { recursive: true });
   fs.mkdirSync(path.join(root, "tests"), { recursive: true });
   fs.writeFileSync(path.join(root, "tests", "skills.test.mjs"), "// fixture\n");
+  fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+  fs.writeFileSync(path.join(root, "scripts", "refresh-generated.mjs"), "");
   fs.writeFileSync(
     path.join(root, "package.json"),
     `${JSON.stringify({ scripts: { check: "node --test tests/skills.test.mjs" } }, null, 2)}\n`,
@@ -167,6 +169,37 @@ test("a new localized file needs a reason", () => {
       }),
     /needs --reason/,
   );
+});
+
+test("the CLI accepts --tests for a new localized file", () => {
+  const fixture = makeFixture();
+  fs.mkdirSync(path.join(fixture.upstreamDir, "pstack/skills/new-skill"), { recursive: true });
+  fs.writeFileSync(path.join(fixture.upstreamDir, "pstack/skills/new-skill/SKILL.md"), "upstream new\n");
+  git(fixture.upstreamDir, ["add", "-A"]);
+  git(fixture.upstreamDir, ["commit", "-m", "head"]);
+  fs.mkdirSync(path.join(fixture.root, "skills/new-skill"), { recursive: true });
+  fs.writeFileSync(path.join(fixture.root, "skills/new-skill/SKILL.md"), "ported new\n");
+  const result = spawnSync(
+    process.execPath,
+    [
+      SCRIPT_PATH,
+      "--root",
+      fixture.root,
+      "--cursor-dir",
+      fixture.upstreamDir,
+      "--adapt",
+      "new-skill",
+      "--reason",
+      "Ported for omp.",
+      "--tests",
+      "tests/skills.test.mjs",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const manifest = JSON.parse(fs.readFileSync(path.join(fixture.root, "upstream.json"), "utf8"));
+  const entry = manifest.entries.find((candidate) => candidate.source === "pstack/skills/new-skill/SKILL.md");
+  assert.deepEqual(entry.tests, ["tests/skills.test.mjs"]);
 });
 
 test("the CLI writes the adapted skill list", () => {

@@ -32,6 +32,7 @@ function parseArgs(argv) {
     exclude: [],
     adaptOnly: false,
     reason: undefined,
+    tests: [],
   };
   const seen = new Set();
   const singleFlags = new Set(["--root", "--cursor", "--cursor-dir", "--reason"]);
