@@ -383,6 +383,9 @@ describe("pstackExtension", () => {
     expect(result?.message?.content).toContain("skill://<name>");
     expect(result?.message?.content).toContain("# Poteto mode");
     expect(result?.message?.content).toContain("When you need user input, use the ask tool.");
+    expect(result?.message?.content).toContain(
+      "Full skill body is included below; do not re-read unless you need the frontmatter.",
+    );
   });
 
   test("before_agent_start replaces a stale context entry", async () => {
