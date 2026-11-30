@@ -33,7 +33,7 @@
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "a40e09d4146cdb940a1a47a6859c781a0e4ef932ceb8b289d729a30d5eeb8841"
+      "sha256": "9605d75d24c2e6488335e322d9b9117f962a873fe2033c5d5f64965d06f3504d"
     },
     {
       "path": "extensions/pstack/install.ts",
