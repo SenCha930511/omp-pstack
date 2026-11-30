@@ -471,6 +471,71 @@ test("no upstream change is a no-op", () => {
   assert.equal(fs.readFileSync(path.join(root, "upstream.json"), "utf8"), before);
 });
 
+test("localized files survive a sync with unrelated upstream changes", () => {
+  const upstream = makeUpstream({ "pstack/skills/figure-it-out/SKILL.md": "**prove-it-works** principle skill\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/figure-it-out/SKILL.md": "**principle-prove-it-works** skill\n" },
+  });
+  const head = advance(upstream, { write: { "pstack/skills/reframe/SKILL.md": "reframe\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(summary.copiedFiles, ["skills/reframe/SKILL.md"]);
+  assert.deepEqual(summary.manualLocalizedFiles, []);
+  assert.equal(
+    fs.readFileSync(path.join(root, "skills/figure-it-out/SKILL.md"), "utf8"),
+    "**principle-prove-it-works** skill\n",
+  );
+  const manifest = readManifest(root);
+  assert.equal(entryBySource(manifest, "pstack/skills/figure-it-out/SKILL.md").rule, "local");
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("localized file changes wait for a port and ack re-pins them", () => {
+  const upstream = makeUpstream({ "pstack/skills/figure-it-out/SKILL.md": "upstream v1\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/figure-it-out/SKILL.md": "omp v1\n" },
+  });
+  const head = advance(upstream, { write: { "pstack/skills/figure-it-out/SKILL.md": "upstream v2\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "issue");
+  assert.deepEqual(summary.manualLocalizedFiles, [
+    {
+      skill: "figure-it-out",
+      source: "pstack/skills/figure-it-out/SKILL.md",
+      target: "skills/figure-it-out/SKILL.md",
+    },
+  ]);
+  assert.equal(readConfig(root).cursor.lastSyncedSha, upstream.sha);
+  assert.equal(fs.readFileSync(path.join(root, "skills/figure-it-out/SKILL.md"), "utf8"), "omp v1\n");
+
+  writeTree(root, { "skills/figure-it-out/SKILL.md": "omp v2\n" });
+  ackUpstream({ root, cursorDir: upstream.dir, cursor: head.sha });
+  const manifest = readManifest(root);
+  const entry = entryBySource(manifest, "pstack/skills/figure-it-out/SKILL.md");
+  assert.equal(entry.rule, "local");
+  assert.equal(entry.blob, git(upstream.dir, ["rev-parse", `${head.sha}:pstack/skills/figure-it-out/SKILL.md`]));
+  assert.equal(readConfig(root).cursor.lastSyncedSha, head.sha);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
 test("rejects a baseline mismatch and a cursor HEAD mismatch", () => {
   const upstream = makeUpstream({ "pstack/skills/tdd/SKILL.md": "tdd\n" });
   const root = createRoot({
