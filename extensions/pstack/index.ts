@@ -153,6 +153,7 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
     ];
     const ask = preferredAskTool(pi);
     if (ask) lines.push(`When you need user input, use the ${ask} tool.`);
+    lines.push("Full skill body is included below; do not re-read unless you need the frontmatter.");
     lines.push("", body);
     return lines.join("\n");
   }
