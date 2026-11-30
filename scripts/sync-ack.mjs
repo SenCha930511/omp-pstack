@@ -118,7 +118,33 @@ function replaceEntry(entries, entry) {
   else entries.push(entry);
 }
 
-
+function reanchorLocalized({ root, manifest, upstreamTree }) {
+  for (const entry of manifest.entries) {
+    if (entry.rule !== "local") continue;
+    const upstreamEntry = upstreamTree.get(entry.source);
+    if (!upstreamEntry || entry.blob === upstreamEntry.blob) continue;
+    const targetPath = path.join(root, entry.target);
+    if (!fs.existsSync(targetPath)) {
+      throw new Error(`localized file is missing locally: ${entry.target}`);
+    }
+    const localBlob = gitBlobSha(fs.readFileSync(targetPath));
+    if (localBlob === upstreamEntry.blob) {
+      replaceEntry(manifest.entries, {
+        source: entry.source,
+        target: entry.target,
+        blob: upstreamEntry.blob,
+        mode: upstreamEntry.mode,
+        rule: "verbatim",
+      });
+    } else {
+      replaceEntry(manifest.entries, {
+        ...entry,
+        blob: upstreamEntry.blob,
+        mode: upstreamEntry.mode,
+      });
+    }
+  }
+}
 
 function reconcileRemoved({ root, manifest, upstreamTree, reason }) {
   const sources = new Set(upstreamTree.keys());
@@ -371,6 +397,7 @@ export function ackUpstream({
     }
 
     reconcileRemoved({ root: repositoryRoot, manifest, upstreamTree, reason });
+    reanchorLocalized({ root: repositoryRoot, manifest, upstreamTree });
     manifest.source = { ...manifest.source, commit: pending.commit, tree: pending.tree };
     delete manifest.pending;
     manifest.entries = sortEntries(manifest.entries);
@@ -427,6 +454,7 @@ export function ackUpstream({
       });
     }
     reconcileRemoved({ root: repositoryRoot, manifest, upstreamTree, reason });
+    reanchorLocalized({ root: repositoryRoot, manifest, upstreamTree });
     manifest.source = { ...manifest.source, commit: head, tree };
     manifest.entries = sortEntries(manifest.entries);
     config.cursor.lastSyncedSha = head;

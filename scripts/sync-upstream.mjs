@@ -225,6 +225,7 @@ function buildReport(config, summary, cursorCommits) {
   const unsafeBlockedSkills = summary.blockedCursorSkills.filter((item) => !SAFE_SKILL_NAME.test(item.name));
   const hasManual =
     summary.manualAdaptedSkills.length > 0 ||
+    summary.manualLocalizedFiles.length > 0 ||
     summary.blockedCursorSkills.length > 0 ||
     summary.excludedChanges.length > 0 ||
     summary.removedUpstreamSkills.length > 0 ||
@@ -236,6 +237,13 @@ function buildReport(config, summary, cursorCommits) {
       lines.push("**Adapted skills changed upstream (preserved local omp adaptations):**");
       for (const item of summary.manualAdaptedSkills) {
         lines.push(`- ${formatCodeSpan(item.name)}: ${item.files.map((f) => formatCodeSpan(f)).join(", ")}`);
+      }
+      lines.push("");
+    }
+    if (summary.manualLocalizedFiles.length > 0) {
+      lines.push("**Localized files changed upstream (port the change, then ack):**");
+      for (const item of summary.manualLocalizedFiles) {
+        lines.push(`- ${formatCodeSpan(item.target)}`);
       }
       lines.push("");
     }
@@ -420,6 +428,7 @@ export function syncUpstream(options) {
   const updatedSkills = [];
   const manualAdaptedSkills = [];
   const blockedCursorSkills = [];
+  const manualLocalizedFiles = [];
   const excludedChanges = [];
 
   const sources = [...upstreamTree.keys()].sort();
@@ -445,6 +454,14 @@ export function syncUpstream(options) {
     const changed = !hasChangedFile || changedSources.has(source) || !localExists;
     if (adapted.has(skill)) {
       if (changed) addSkillFile(manualAdaptedSkills, skill, source);
+      continue;
+    }
+
+    const manifestEntry = manifest.entries.find((candidate) => candidate.source === source);
+    if (manifestEntry?.rule === "local") {
+      if (manifestEntry.blob !== upstreamEntry.blob) {
+        manualLocalizedFiles.push({ skill, source, target });
+      }
       continue;
     }
 
@@ -494,6 +511,7 @@ export function syncUpstream(options) {
   const hasAutoChanges = copiedVerbatim.length > 0;
   const hasManualCursorItems =
     manualAdaptedSkills.length > 0 ||
+    manualLocalizedFiles.length > 0 ||
     blockedCursorSkills.length > 0 ||
     excludedChanges.length > 0 ||
     removedUpstreamSkills.length > 0 ||
@@ -502,6 +520,7 @@ export function syncUpstream(options) {
 
   const unresolved = [
     ...manualAdaptedSkills.map((item) => ({ kind: "adapted", skill: item.name, files: item.files })),
+    ...manualLocalizedFiles.map((item) => ({ kind: "localized", skill: item.skill, source: item.source, target: item.target })),
     ...blockedCursorSkills.map((item) => ({
       kind: "blocked",
       skill: item.name,
@@ -522,6 +541,7 @@ export function syncUpstream(options) {
     updatedSkills,
     copiedFiles: copiedVerbatim.map((entry) => entry.target),
     manualAdaptedSkills,
+    manualLocalizedFiles,
     blockedCursorSkills,
     excludedChanges,
     removedUpstreamSkills,
