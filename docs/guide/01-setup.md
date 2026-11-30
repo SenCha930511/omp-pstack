@@ -34,10 +34,10 @@ omp plugin install omp-pstack@sencha930511
 
 ```sh
 omp plugin install npm:omp-pstack
-omp plugin install npm:omp-pstack@0.3.3
+omp plugin install npm:omp-pstack@0.3.9
 ```
 
-The second npm command pins a version.
+The second npm command pins version 0.3.9.
 
 ### Switch install sources
 
@@ -76,7 +76,7 @@ omp plugin install omp-pstack@omp-pstack --force
 The older `sencha930511` entry uses the same commands with that marketplace name. For npm:
 
 ```sh
-omp plugin install npm:omp-pstack@0.3.3 --force
+omp plugin install npm:omp-pstack --force
 ```
 
 ## Verify the install

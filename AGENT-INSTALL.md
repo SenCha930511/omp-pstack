@@ -33,7 +33,7 @@ External marketplace or npm:
 ```sh
 omp plugin marketplace add SenCha930511/omp-marketplace
 omp plugin install omp-pstack@sencha930511
-omp plugin install npm:omp-pstack@0.3.3
+omp plugin install npm:omp-pstack
 ```
 
 Local checkout:
@@ -48,7 +48,7 @@ Verify:
 omp plugin list
 ```
 
-`omp-pstack` must be listed at 0.3.3 or newer.
+`omp-pstack` must be listed at 0.3.9 or newer.
 
 Only one runtime package named `omp-pstack` can exist in one OMP install scope.
 If another source is already installed, OMP reports a runtime package name
@@ -77,7 +77,7 @@ The older `sencha930511` entry uses the same commands with that marketplace
 name. npm:
 
 ```sh
-omp plugin install npm:omp-pstack@0.3.3 --force
+omp plugin install npm:omp-pstack --force
 ```
 
 The marketplace install copies the whole catalog tree into the plugin cache,

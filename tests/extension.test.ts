@@ -403,12 +403,12 @@ describe("pstackExtension", () => {
     expect(result?.message?.content).not.toContain("SKILL-INDEX");
   });
 
-  test("before_agent_start omits the ask hint without UI or the ask tool", async () => {
+  test("before_agent_start includes the ask hint whenever the ask tool is available", async () => {
     const noUiHost = createMockHost(["read", "ask"]);
     pstackExtension(noUiHost.api);
     const noUiCtx = noUiHost.makeCtx({ hasUI: false, entries: ENABLED });
     await noUiHost.emit("session_start", {}, noUiCtx);
-    expect(injected(await noUiHost.emit("before_agent_start", {}, noUiCtx))?.message?.content).not.toContain(
+    expect(injected(await noUiHost.emit("before_agent_start", {}, noUiCtx))?.message?.content).toContain(
       "When you need user input",
     );
 
