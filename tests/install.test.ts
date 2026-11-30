@@ -7,6 +7,9 @@ import { resolvePotetoSkill } from "../extensions/pstack/install.ts";
 const TEMP_DIRS: string[] = [];
 const ORIGINAL_AGENT_DIR = process.env.PI_CODING_AGENT_DIR;
 const ORIGINAL_CONFIG_DIR = process.env.PI_CONFIG_DIR;
+const ORIGINAL_HOME = process.env.HOME;
+const ORIGINAL_XDG_DATA_HOME = process.env.XDG_DATA_HOME;
+const ORIGINAL_PROFILE = process.env.OMP_PROFILE;
 
 afterEach(() => {
   while (TEMP_DIRS.length > 0) {
@@ -17,6 +20,12 @@ afterEach(() => {
   else process.env.PI_CODING_AGENT_DIR = ORIGINAL_AGENT_DIR;
   if (ORIGINAL_CONFIG_DIR === undefined) delete process.env.PI_CONFIG_DIR;
   else process.env.PI_CONFIG_DIR = ORIGINAL_CONFIG_DIR;
+  if (ORIGINAL_HOME === undefined) delete process.env.HOME;
+  else process.env.HOME = ORIGINAL_HOME;
+  if (ORIGINAL_XDG_DATA_HOME === undefined) delete process.env.XDG_DATA_HOME;
+  else process.env.XDG_DATA_HOME = ORIGINAL_XDG_DATA_HOME;
+  if (ORIGINAL_PROFILE === undefined) delete process.env.OMP_PROFILE;
+  else process.env.OMP_PROFILE = ORIGINAL_PROFILE;
 });
 
 function makeTemp(prefix: string): string {
@@ -73,6 +82,11 @@ function makeUserRoot(base: string, cacheRoot: string): { agentDir: string; plug
   linkDirectory(cacheRoot, path.join(pluginsRoot, "node_modules", "omp-pstack"));
   process.env.PI_CODING_AGENT_DIR = agentDir;
   return { agentDir, pluginsRoot };
+}
+
+function makeLinkedUserPlugins(pluginsRoot: string, cacheRoot: string): void {
+  fs.mkdirSync(path.join(pluginsRoot, "node_modules"), { recursive: true });
+  linkDirectory(cacheRoot, path.join(pluginsRoot, "node_modules", "omp-pstack"));
 }
 
 function removeSkill(root: string): void {
@@ -233,4 +247,42 @@ describe("resolvePotetoSkill", () => {
     const anchor = resolvePotetoSkill({ loadedRoot: loaded, cwd: project });
     expect(anchor.skillFile).toBe(skillPath(legacyCache));
   });
+
+  test("finds a user install under a custom PI_CONFIG_DIR", () => {
+    const configRoot = fs.mkdtempSync(path.join(os.homedir(), ".omp-pstack-install-"));
+    TEMP_DIRS.push(configRoot);
+    const pluginsRoot = path.join(configRoot, "plugins");
+    const loaded = makeCacheRoot({ pluginsRoot, version: "0.3.3" });
+    const next = makeCacheRoot({ pluginsRoot, version: "0.4.0" });
+    makeLinkedUserPlugins(pluginsRoot, next);
+    process.env.PI_CONFIG_DIR = path.basename(configRoot);
+    delete process.env.PI_CODING_AGENT_DIR;
+    removeSkill(loaded);
+
+    const anchor = resolvePotetoSkill({ loadedRoot: loaded });
+    expect(anchor.skillFile).toBe(skillPath(next));
+    expect(anchor.usingFallback).toBe(true);
+  });
+
+  test("finds a user install under an XDG named profile", () => {
+    const base = makeTemp("omp-pstack-install-");
+    const home = path.join(base, "home");
+    const xdgData = path.join(base, "xdg");
+    const profile = "p";
+    const pluginsRoot = path.join(xdgData, "omp", "profiles", profile, "plugins");
+    const loaded = makeCacheRoot({ pluginsRoot, version: "0.3.3" });
+    const next = makeCacheRoot({ pluginsRoot, version: "0.4.0" });
+    makeLinkedUserPlugins(pluginsRoot, next);
+    process.env.HOME = home;
+    process.env.XDG_DATA_HOME = xdgData;
+    process.env.OMP_PROFILE = profile;
+    process.env.PI_CODING_AGENT_DIR = path.join(home, ".omp", "profiles", profile, "agent");
+    delete process.env.PI_CONFIG_DIR;
+    removeSkill(loaded);
+
+    const anchor = resolvePotetoSkill({ loadedRoot: loaded });
+    expect(anchor.skillFile).toBe(skillPath(next));
+    expect(anchor.usingFallback).toBe(true);
+  });
+
 });

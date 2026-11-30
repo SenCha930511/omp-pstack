@@ -4,12 +4,12 @@
   "command": "npm run proof:install",
   "package": {
     "name": "omp-pstack",
-    "version": "0.3.8"
+    "version": "0.3.9"
   },
   "inputs": [
     {
       "path": "AGENT-INSTALL.md",
-      "sha256": "c0424ac13836402fb5223e588e229f15afad1b9780f163b85337b400837382c3"
+      "sha256": "6b57e2c5b9ceb6a702083512e682ac3abfeece2b47f33d99c67d2ea747594425"
     },
     {
       "path": "LICENSE",
@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b568976400ae2a99fe8478afca5785a79dd2977f72fa9e3499ba01b6fa900845"
+      "sha256": "f442b69a8941c89fc4a8e9584cb3c5b5e5ae86a9d99a7a1fc2ba9f3aec53fb9a"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -33,11 +33,11 @@
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "88c8dd049260d6efa74f9daab164d67139a9abbec8c460cc260ad85c78a12bbd"
+      "sha256": "a40e09d4146cdb940a1a47a6859c781a0e4ef932ceb8b289d729a30d5eeb8841"
     },
     {
       "path": "extensions/pstack/install.ts",
-      "sha256": "c467451ca5ab2b5acdcdbcaccb1981c457a8310b6a5e760b717a5de195e053cc"
+      "sha256": "c269f9697d7c6142d89ad1b903cbecfd86122c942a6c253c8a74b82fefaa6b64"
     },
     {
       "path": "extensions/pstack/interaction.ts",
@@ -45,7 +45,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "229ec6f045b43123d85a69936e02fb840790b973b62b049e1c5c30b598133eb2"
+      "sha256": "8b579d3326cdfba39084596e74d236e66d2f1d2169cadd75f34becb2fce7aba0"
     },
     {
       "path": "scripts/command-probe.mjs",
@@ -81,7 +81,7 @@
     },
     {
       "path": "skills/arena/SKILL.md",
-      "sha256": "a2cb40c283dc01622e62b43ce4e2326eb6242d60eea40971fff30ba44334af01"
+      "sha256": "766039e3f8535e68e419b38c6e91b55da63c592fe36fcbe4bb01d207a5c24ebf"
     },
     {
       "path": "skills/automate-me/SKILL.md",
@@ -673,7 +673,7 @@
     },
     {
       "path": "skills/swarm/SKILL.md",
-      "sha256": "1173d854a72d92e5753d27b4905c4a1f22e619bd9d2a43339b24f169abce21b8"
+      "sha256": "df57233e24cf0d3af56063d91508dc50b69bdf7da4283f6d8c31bd2054d702c0"
     },
     {
       "path": "skills/tdd/SKILL.md",

@@ -176,6 +176,20 @@ test("how and arena use scout, interrogate uses task", () => {
   assert.doesNotMatch(fanOut, /poteto-agent/);
 });
 
+test("arena and swarm guard per-call models against agent overrides", () => {
+  const arena = readFileSync(join(skillsDir, "arena", "SKILL.md"), "utf8");
+  const arenaPhaseA = arena.match(/## Phase A: Frame\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
+  const arenaPhaseC = arena.match(/## Phase C: Cross-judge\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
+  assert.match(arenaPhaseA, /and the seat's agent has no `task\.agentModelOverrides` entry/);
+  assert.match(arenaPhaseA, /otherwise omit `model`/);
+  assert.match(arenaPhaseC, /`scout` has no `task\.agentModelOverrides` entry/);
+  assert.match(arenaPhaseC, /otherwise omit `model`/);
+
+  const swarm = readFileSync(join(skillsDir, "swarm", "SKILL.md"), "utf8");
+  const swarmPhaseA = swarm.match(/## Phase A: Frame\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
+  assert.match(swarmPhaseA, /`task` has no `task\.agentModelOverrides` entry/);
+});
+
 test("worktree-cleanup and autopilot-full use omp session state", () => {
   const worktree = readFileSync(join(skillsDir, "poteto-mode", "playbooks", "worktree-cleanup.md"), "utf8");
   assert.doesNotMatch(worktree, /sidebar/);

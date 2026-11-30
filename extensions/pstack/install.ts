@@ -126,9 +126,13 @@ function discoveryCeilings(): Set<string> {
   return ceilings;
 }
 
+function userConfigRoot(): string {
+  return path.join(os.homedir(), process.env.PI_CONFIG_DIR || ".omp");
+}
+
 function userConfigRoots(): Set<string> {
   const roots = new Set<string>();
-  roots.add(normalizeForCompare(path.join(os.homedir(), ".omp")));
+  roots.add(normalizeForCompare(userConfigRoot()));
   const agentDir = process.env.PI_CODING_AGENT_DIR;
   if (agentDir) roots.add(normalizeForCompare(path.dirname(path.resolve(agentDir))));
   return roots;
@@ -200,8 +204,13 @@ function userSkillCandidates(): string[] {
   const roots: string[] = [];
   const agentDir = process.env.PI_CODING_AGENT_DIR;
   if (agentDir) roots.push(path.join(path.dirname(path.resolve(agentDir)), "plugins"));
-  if (process.env.XDG_DATA_HOME) roots.push(path.join(process.env.XDG_DATA_HOME, "omp", "plugins"));
-  roots.push(path.join(os.homedir(), ".omp", "plugins"));
+  const xdgData = process.env.XDG_DATA_HOME;
+  const profile = process.env.OMP_PROFILE ?? process.env.PI_PROFILE;
+  if (profile && profile !== "default" && xdgData) {
+    roots.push(path.join(xdgData, "omp", "profiles", profile, "plugins"));
+  }
+  if (xdgData) roots.push(path.join(xdgData, "omp", "plugins"));
+  roots.push(path.join(userConfigRoot(), "plugins"));
   const unique = new Set<string>();
   for (const root of roots) {
     unique.add(path.join(root, "node_modules", PACKAGE_NAME, SKILL_RELATIVE));

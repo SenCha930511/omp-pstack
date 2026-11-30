@@ -151,10 +151,8 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
       "Resolve relative paths in this skill against the skill directory.",
       "Other pstack skills are registered. Invoke them with /skill:<name> or read skill://<name>; all but setup-pstack are hidden from the model catalog.",
     ];
-    if (ctx.hasUI) {
-      const ask = preferredAskTool(pi);
-      if (ask) lines.push(`When you need user input, use the ${ask} tool.`);
-    }
+    const ask = preferredAskTool(pi);
+    if (ask) lines.push(`When you need user input, use the ${ask} tool.`);
     lines.push("", body);
     return lines.join("\n");
   }

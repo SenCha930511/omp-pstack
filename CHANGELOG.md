@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.9 - 2026-11-30
+
+### Poteto Mode
+
+- `arena` and `swarm` no longer send a per-call model to an agent configured in `task.agentModelOverrides`, so multi-model runs do not fail preflight.
+- Sticky mode now includes the `ask` hint whenever the tool is available, including RPC sessions.
+
+### Install
+
+- User-scope skill fallback now finds custom `PI_CONFIG_DIR` roots and XDG named-profile plugin roots.
+- npm install and upgrade instructions use the latest package, and the verification version is current.
+
 ## 0.3.8 - 2026-11-30
 
 ### Skills
