@@ -3,8 +3,8 @@
   "source": {
     "repository": "https://github.com/cursor/plugins",
     "path": "pstack/skills",
-    "commit": "4d5593ed7f5d978ab643800443aad3d8c131d289",
-    "tree": "568871eb9659abe9d3b29fc935135e57984a5042"
+    "commit": "43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9",
+    "tree": "2f9ea04ac5642cbe139d65e8dec0afa32dcf0301"
   },
   "entries": [
     {
@@ -851,14 +851,14 @@
     {
       "source": "pstack/skills/statechart/SKILL.md",
       "target": "skills/statechart/SKILL.md",
-      "blob": "dbc7446a8221132d063f1b5d5df8b24817c03c61",
+      "blob": "700c456cc9d63e5dc29dcf25a9f1dfc4f9bccbd3",
       "mode": "100644",
       "rule": "verbatim"
     },
     {
       "source": "pstack/skills/statechart/references/render.md",
       "target": "skills/statechart/references/render.md",
-      "blob": "aaa98d6cd913def0489a92fe5f80782a3d577e26",
+      "blob": "e7174ac7f68659caa1a0934010e4185d2f8af257",
       "mode": "100644",
       "rule": "verbatim"
     },
@@ -4406,5 +4406,6 @@
       "mode": "100644",
       "rule": "verbatim"
     }
-  ]
+  ],
+  "localOnly": []
 }
