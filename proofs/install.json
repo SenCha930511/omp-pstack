@@ -453,11 +453,11 @@
     },
     {
       "path": "skills/statechart/SKILL.md",
-      "sha256": "b43d453c3ce13b94128fe3eb3bd73fab88b584799bd99e1bd1e3905dec50a62f"
+      "sha256": "2797da48cd8378b4667fca315d535f21340872763934db950b120ebb578f9e47"
     },
     {
       "path": "skills/statechart/references/render.md",
-      "sha256": "f2f97456246a8ee2d06e2999b347248dd9697ead0b73be3d30030eefad1e1a9b"
+      "sha256": "bc96fbf39d013fd8f580fba0a3a4edd49e939bf7e9c03f4f045cb6d13d897f84"
     },
     {
       "path": "skills/statechart/scripts/backends/cfg.ts",
