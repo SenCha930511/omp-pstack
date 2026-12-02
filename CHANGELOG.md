@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.10 - 2026-12-02
+
+### Upstream sync
+
+- Synced `statechart` to upstream pstack `43fc4fd`: tighter TLA+ and Lean 4 guidance, an explicit group-color list, `Open goal` proof outcomes, and the SVG `<style>` block placed first for valid XML.
+
 ## 0.3.9 - 2026-11-30
 
 ### Poteto Mode
