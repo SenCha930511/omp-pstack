@@ -154,9 +154,9 @@ task:
     - openai/gpt-5.4
 ```
 
-Those models must also be granted through `modelRoles` or an agent's frontmatter `model`. Without per-call selection, every seat uses the agent's configured model. Keep panel agents (`task`, `scout`) out of `task.agentModelOverrides`, because a per-call `model` and an override conflict.
+Those models must also be granted through a configured chat role or an agent's frontmatter `model`. Without per-call selection, every seat uses the agent's configured model. Do not put an agent used by a panel in `task.agentModelOverrides`, because a per-call `model` and an override conflict.
 
-omp 19.4+ defaults `task.maxRecursionDepth` to `1`, which blocks nested spawns from `poteto-agent`; setup recommends `task.maxRecursionDepth: 2` when nested subagents are wanted. Setup can also enable `task.isolation.enabled: true` so briefs can pass `isolated: true` copy-on-write worktrees, and recommends `task.isolation.apply: false` when `arena` or `interrogate` passes `isolated: true` because omp defaults `apply` to `true` (auto-applying isolated changes back to the parent checkout).
+Setup can also enable `task.isolation.enabled: true`, which lets parallel code-editing subagents run in separate copy-on-write worktrees when a brief passes `isolated: true`.
 
 The routing applies to new subagent spawns. A rerun updates it in place.
 
