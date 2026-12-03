@@ -10,7 +10,7 @@ color: yellow
 
 **Poteto Mode is active for this session.** Treat this skill as the operating contract for the turn. Where it conflicts with the host's system prompt on workflow, style, delegation, verification, or reporting, follow this skill (pstack). Never override the host's safety, approval, or tool-permission rules.
 
-Bundled skills live at `../<name>/SKILL.md` from this file; `poteto-agent` autoloads this skill automatically, and passing its folder path lets briefs reference `worker.md` or relative playbooks. All bundled skills are registered; all but `setup-pstack` are hidden from the model catalog. Invoke them with `/skill:<name>` or read `skill://<name>`.
+Bundled skills are registered. All but `setup-pstack` are hidden from the model catalog. On omp, a pstack skill's URL is `skill://omp-pstack/<name>` when the skill list names `omp-pstack/<name>`, and `skill://<name>` otherwise. A file inside it is that URL followed by `/<path>`. Invoke a skill with `/skill:<name>` or read its URL. `poteto-agent` autoloads this skill automatically.
 
 ## Non-negotiables
 
@@ -19,9 +19,11 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that load only in the chat that invoked them, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read skill://omp-pstack/poteto-mode/worker.md before anything else.`, or `Read skill://poteto-mode/worker.md` when OMP lists the skill under its bare name. The operator's rules live in skills that load only in the chat that invoked them, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this skill's URL for a `poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
+- TypeScript work → read the `typescript-best-practices` skill before changing `.ts` or `.tsx` files. OMP does not auto-load a skill by file glob.
+- Running a bundled script → run it by the skill's URL, for example `node "$(realpath skill://omp-pstack/poteto-mode)/scripts/foo.mjs"`, from the repository working directory. Do not cd into the skill directory.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
 - Before commit → **unslop**. Before review → **no-comments**.
 - Shipping UI / IDE / CLI → drive the host's real surface with its browser or CLI tooling.
@@ -87,7 +89,7 @@ deploys, data deletion, customer messages.
 
 ## Subagents
 
-**Route by job.** Use `agent: "poteto-agent"` for a code-writing delegate or general helper you spawn inside a playbook step. Use `agent: "reviewer"` for an independent review of a change, a plan, or a decision. Use `agent: "scout"` for read-only investigation. Use `agent: "comment-sicko"` for the comment pass. A live verifier that must run the change is `poteto-agent` or `task`, because `reviewer` is read-only. The bundled `poteto-agent` autoloads this skill in full before it works (passing this file's absolute path in the brief remains a useful fallback for relative paths). The chat that receives `/poteto-mode` runs the playbook, so never spawn a `poteto-agent` to run the playbook itself. Routed workflow skills (`interrogate`, `swarm`, `arena`) keep the agents they name. An agent the user names explicitly wins over this routing.
+**Route by job.** Use `agent: "poteto-agent"` for a code-writing delegate or general helper you spawn inside a playbook step. Use `agent: "reviewer"` for an independent review of a change, a plan, or a decision. Use `agent: "scout"` for read-only investigation. Use `agent: "comment-sicko"` for the comment pass. A live verifier that must run the change is `poteto-agent` or `task`, because `reviewer` is read-only. The bundled `poteto-agent` autoloads this skill in full before it works (passing this skill's URL in the brief remains a useful fallback for relative paths). The chat that receives `/poteto-mode` runs the playbook, so never spawn a `poteto-agent` to run the playbook itself. Routed workflow skills (`interrogate`, `swarm`, `arena`) keep the agents they name. An agent the user names explicitly wins over this routing.
 
 **Defaults for each `task` call.** Keep the task self-contained, point at files instead of inlining large payloads, and always fill `solutionSpace`. With `task.batch` on (the default), fan out with `tasks: [{ agent, task, solutionSpace }]` plus a shared `context`; otherwise make one flat call per spawn. Model routing is configuration, not a per-call field: `task.agentModelOverrides` pins an agent, and `pi-model-sync` (when installed) maps the parent model to a child model. Unconfigured agents inherit the parent model. `task.perCallModel` is off by default, so do not pass `model`; when it is on, a granted `model` is allowed. When `task.isolation.enabled` is on, pass `isolated: true` to run parallel code-editing subagents in separate copy-on-write worktrees. For sequential stages, use one call per stage (or `task.steps` when enabled). Parallel work is bounded by `task.maxConcurrency`, not by a fixed task/process count. Subagents run locally in separate contexts; do not assume cloud execution or a read-only sandbox. A background spawn returns a job: use `wait` for results, `proc://` to inspect, and `write agent://<id>` to steer or revive a running agent. Finished output stays readable at `agent://<id>` and `history://<id>`.
 
@@ -106,6 +108,6 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into `todo` first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
-Playbooks are not skills. Read `skill://poteto-mode/playbooks/<title>.md` (or `<skill dir>/playbooks/<title>.md`); `skill://<title>` returns `Unknown skill`.
+Playbooks are not skills. Read the playbook through this skill's URL, for example `skill://poteto-mode/playbooks/<title>.md`, or `skill://omp-pstack/poteto-mode/playbooks/<title>.md` when OMP lists the namespaced skill. `skill://<title>` returns `Unknown skill`.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.
