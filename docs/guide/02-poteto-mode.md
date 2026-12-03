@@ -29,7 +29,7 @@ The diagram shows the common routes. The playbook set also covers hillclimbing a
 
 ## Commands
 
-The `--poteto-mode` startup flag is [unreleased](../../CHANGELOG.md#unreleased). Published releases do not include it yet.
+The `--poteto-mode` startup flag is available since 0.3.12.
 
 ```text
 omp --poteto-mode           start session with Poteto Mode sticky on

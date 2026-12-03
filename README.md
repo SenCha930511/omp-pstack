@@ -55,7 +55,7 @@ omp plugin install omp-pstack@sencha930511
 omp plugin install npm:omp-pstack
 ```
 
-To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.11`.
+To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.12`.
 
 ### Switching install sources
 
@@ -106,8 +106,7 @@ and `omp --poteto-mode` starts a session with sticky mode enabled.
 enable sticky mode. `/skill:<name>` works in interactive and RPC sessions, and
 in print mode on omp 19.4+.
 
-The `--poteto-mode` startup flag is
-[unreleased](CHANGELOG.md#unreleased). Published releases do not include it yet.
+The `--poteto-mode` startup flag is available since 0.3.12.
 
 Other entry points:
 
