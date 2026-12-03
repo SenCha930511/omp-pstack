@@ -9,7 +9,7 @@
   "inputs": [
     {
       "path": "AGENT-INSTALL.md",
-      "sha256": "5c853213e8125258567c9917a488ffd3c383b35a9cc7beae1a51388f4074e3c3"
+      "sha256": "e786f478f91d5108f18abe3d60572efe0c100caa413ed6916c24308f2c309f25"
     },
     {
       "path": "LICENSE",
@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "19f145d01f237e54557fc9bbf85619bda6f801b6c53971780a6d2a4b8e66d01b"
+      "sha256": "fc8c93dd7bfb2138d398c05d15e239eda841856d4e9ff2d9ca168a3f0997dccc"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "54c0d849329dfc71e5d46acade2dd1ff98630754e7ec7b38e76f3b8d4e4d92bc"
+      "sha256": "e7477c951f19aacfb68079b9e9a73cc45241eb1df621dc1c59857706826fd65c"
     },
     {
       "path": "extensions/pstack/interaction.ts",
