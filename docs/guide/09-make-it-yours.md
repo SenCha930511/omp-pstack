@@ -10,7 +10,7 @@ Start smaller than you think. You do not need many skills on day one, or even th
 /skill:automate-me
 ```
 
-You do not describe your style, because [`automate-me`](../../skills/automate-me/SKILL.md) reads it out of your history. It mines your recent transcripts in the active workspace for repeated preferences, in how you like replies, delegation, verification, code, prose, and process, then asks you which patterns are really you. It drafts `.omp/skills/<handle>-mode/SKILL.md`, or the same path under `~/.omp/agent/skills/` for a personal skill, runs the draft through [`/skill:unslop`](../../skills/unslop/SKILL.md), and opens a PR from a worktree so you review it like any other change.
+You do not describe your style, because [`automate-me`](../../skills/automate-me/SKILL.md) reads it out of your history. It mines your recent transcripts in the active workspace for repeated preferences, in how you like replies, delegation, verification, code, prose, and process, then asks you which patterns are really you. It drafts `.omp/skills/<handle>-mode/SKILL.md`, or the same path under `<agent dir>/skills/` for a personal skill, where `<agent dir>` is `~/.omp/agent` by default or `~/.omp/profiles/<name>/agent` under a named profile, runs the draft through [`/skill:unslop`](../../skills/unslop/SKILL.md), and opens a PR from a worktree so you review it like any other change.
 
 Run it again whenever your habits drift:
 
@@ -28,7 +28,7 @@ Right after a task that taught you something, run:
 /skill:reflect that took way too long. capture what we learned so the next run doesn't repeat it.
 ```
 
-[`reflect`](../../skills/reflect/SKILL.md) reads the transcript, keeps only lessons that would change a future agent's work, and routes each to a concrete edit on an existing skill. It shows the destination before it writes: `.omp/skills/<skill>/` for a project override or `~/.omp/agent/skills/<skill>/` for a user override, both of which take precedence over the bundled plugin skill. It never edits the plugin install directory and never opens a PR or pushes. Approve a proposal only if it would change a future decision. One weird session is an anecdote, not a rule.
+[`reflect`](../../skills/reflect/SKILL.md) reads the transcript, keeps only lessons that would change a future agent's work, and routes each to a concrete edit on an existing skill. It shows the destination before it writes: `.omp/skills/<skill>/` for a project override or `<agent dir>/skills/<skill>/` for a user override, where `<agent dir>` is `~/.omp/agent` by default or `~/.omp/profiles/<name>/agent` under a named profile. Both take precedence over the bundled plugin skill. It never edits the plugin install directory and never opens a PR or pushes. Approve a proposal only if it would change a future decision. One weird session is an anecdote, not a rule.
 
 ## Fix the environment with `/skill:correct`
 
