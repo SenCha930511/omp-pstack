@@ -1,15 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import {
-  buildSkillPromptMessage,
-  convertToLlm,
-  isUserInvokedSkillPrompt,
-  isUserTurnInitiator,
   SKILL_PROMPT_MESSAGE_TYPE,
-  type CustomMessage,
   type ExtensionAPI,
+  type Skill,
   type SkillPromptDetails,
 } from "@oh-my-pi/pi-coding-agent";
 import pstackExtension from "../extensions/pstack/index.ts";
@@ -21,7 +16,6 @@ type Entry = {
   id?: string;
   customType?: string;
   data?: unknown;
-  firstKeptEntryId?: string;
   content?: unknown;
   display?: boolean;
 };
@@ -30,35 +24,55 @@ type Command = {
   getArgumentCompletions?: (prefix: string) => Array<{ value: string; label: string }> | null;
   handler: (args: string, ctx: unknown) => Promise<void> | void;
 };
-type Message = {
-  role: string;
-  customType?: string;
-  content?: unknown;
-  display?: boolean;
-  timestamp?: number;
-};
-
 type ImageAttachment = {
   type: "image";
   data: string;
   mimeType: string;
 };
-
 type SlashCommand = {
   name: string;
   source: string;
   path?: string;
 };
 
+const SKILL_FILE = path.resolve("skills/poteto-mode/SKILL.md");
+const SKILL_DIR = path.dirname(SKILL_FILE);
+const SKILL_BODY = "# Poteto mode\n\nBODY\n";
+const MODE_MARKER = "[PSTACK POTETO MODE]";
+
+function makeSkill(overrides: Partial<Skill> = {}): Skill {
+  return {
+    name: "poteto-mode",
+    description: "test skill",
+    filePath: SKILL_FILE,
+    baseDir: SKILL_DIR,
+    source: "test",
+    _source: {
+      provider: "claude-plugins",
+      providerName: "Claude Code Marketplace",
+      path: SKILL_FILE,
+      level: "user",
+      pluginName: "omp-pstack",
+    },
+    ...overrides,
+  };
+}
+
 const DEFAULT_SKILL_COMMANDS: SlashCommand[] = [
-  { name: "skill:poteto-mode", source: "skill", path: path.resolve("skills/poteto-mode/SKILL.md") },
+  { name: "skill:poteto-mode", source: "skill", path: SKILL_FILE },
 ];
 
 function createMockHost(
   activeTools: string[] = [],
-  options: { omitSendMessage?: boolean; omitGetCommands?: boolean; commands?: SlashCommand[] } = {},
+  options: {
+    omitSendMessage?: boolean;
+    omitGetCommands?: boolean;
+    commands?: SlashCommand[];
+    skills?: Skill[];
+    body?: string;
+    loadError?: Error;
+  } = {},
 ) {
-  const registeredCommands = options.commands ?? DEFAULT_SKILL_COMMANDS;
   const handlers = new Map<string, EventHandler[]>();
   const appended: Array<{ customType: string; data: unknown }> = [];
   const statusCalls: Array<{ key: string; value: string | undefined }> = [];
@@ -66,6 +80,9 @@ function createMockHost(
   const commands = new Map<string, Command>();
   const sent: Array<{ content: string | unknown[]; options?: unknown }> = [];
   const sentCustom: Array<{ message: Record<string, unknown>; options?: unknown }> = [];
+  const loaded: Skill[] = [];
+  const skills = options.skills ?? [makeSkill()];
+  const body = options.body ?? SKILL_BODY;
   let sendError: Error | undefined;
 
   const api: Record<string, unknown> = {
@@ -87,10 +104,19 @@ function createMockHost(
       if (sendError) throw sendError;
       sent.push({ content, options: sendOptions });
     },
+    pi: {
+      getActiveSkills: () => skills,
+      loadSkillPromptBody: async (skill: Skill) => {
+        if (options.loadError) throw options.loadError;
+        loaded.push(skill);
+        return body;
+      },
+      getSkillSlashCommandName: (skill: Pick<Skill, "name">) => `skill:${skill.name}`,
+    },
   };
 
   if (!options.omitGetCommands) {
-    api.getCommands = () => registeredCommands;
+    api.getCommands = () => options.commands ?? DEFAULT_SKILL_COMMANDS;
   }
 
   if (!options.omitSendMessage) {
@@ -105,7 +131,6 @@ function createMockHost(
       hasUI?: boolean;
       mode?: "tui" | "rpc" | "print" | "json";
       entries?: Entry[];
-      ui?: Record<string, unknown>;
       agent?: { kind: "main" | "sub"; id: string; name: string; depth: number };
       cwd?: string;
     } = {},
@@ -127,7 +152,6 @@ function createMockHost(
         notify(message: string, type?: string) {
           notifications.push({ message, type });
         },
-        ...ctxOptions.ui,
       },
     };
   }
@@ -141,6 +165,7 @@ function createMockHost(
     commands,
     sent,
     sentCustom,
+    loaded,
     makeCtx,
     failSends(error: Error) {
       sendError = error;
@@ -167,31 +192,8 @@ const RESET: Entry = { type: "reset_boundary" };
 const ENABLED: Entry[] = [modeEntry(true)];
 const DISABLED: Entry[] = [modeEntry(false)];
 
-function contextMessage(overrides: Partial<Message> = {}): Message {
-  return {
-    role: "custom",
-    customType: "pstack-mode-context",
-    content: "old",
-    display: false,
-    timestamp: 1,
-    ...overrides,
-  };
-}
-
-function userMessage(content = "hello"): Message {
-  return { role: "user", content, timestamp: 2 };
-}
-
-function injected(
-  result: unknown,
-): { message?: { customType?: string; content?: string; display?: boolean }; systemPrompt?: unknown } | undefined {
-  return result as
-    | { message?: { customType?: string; content?: string; display?: boolean }; systemPrompt?: unknown }
-    | undefined;
-}
-
-function messagesOf(result: unknown): Message[] {
-  return (result as { messages: Message[] }).messages;
+function systemPromptOf(result: unknown): string[] | undefined {
+  return (result as { systemPrompt?: string[] } | undefined)?.systemPrompt;
 }
 
 async function dispatchLikeHost(
@@ -271,6 +273,7 @@ describe("pstackExtension", () => {
     expect(host.appended).toEqual([{ customType: "pstack-mode", data: { enabled: true } }]);
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
     expect(host.sent).toEqual([]);
+    expect(host.sentCustom).toEqual([]);
     expect(host.notifications.at(-1)?.message).toBe("Poteto Mode sticky enabled for this session.");
   });
 
@@ -286,21 +289,18 @@ describe("pstackExtension", () => {
     expect(host.notifications.at(-1)?.message).toBe("Poteto Mode sticky is already enabled.");
   });
 
-  test("off disables the mode and filters the context message", async () => {
+  test("off disables the mode and stops the system prompt pointer", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
     await host.emit("session_start", {}, ctx);
-
-    expect(messagesOf(await host.emit("context", { messages: [userMessage()] }, ctx))).toHaveLength(2);
+    expect(systemPromptOf(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, ctx))).toBeDefined();
 
     await host.runCommand("poteto-mode", "off", ctx);
+
     expect(host.appended.at(-1)).toEqual({ customType: "pstack-mode", data: { enabled: false } });
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
-
-    expect(messagesOf(await host.emit("context", { messages: [contextMessage(), userMessage()] }, ctx))).toEqual([
-      userMessage(),
-    ]);
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, ctx)).toBeUndefined();
   });
 
   test("status reports on and off", async () => {
@@ -329,7 +329,7 @@ describe("pstackExtension", () => {
     expect(host.notifications.at(-1)?.message).toContain("/poteto-mode sticky");
   });
 
-  test("input rewrites a one-shot task to /skill:poteto-mode and leaves control words alone", async () => {
+  test("input rewrites a one-shot task to the native skill command and leaves control words alone", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
@@ -359,59 +359,36 @@ describe("pstackExtension", () => {
     expect(host.sent).toEqual([]);
     expect(host.sentCustom).toEqual([]);
     expect(host.appended).toEqual([]);
-
-    const control = await dispatchLikeHost(host, "/poteto-mode sticky", ctx);
-    expect(control.kind).toBe("command");
-    expect(host.appended).toEqual([{ customType: "pstack-mode", data: { enabled: true } }]);
+    expect(host.loaded).toEqual([]);
   });
 
-  test("before_agent_start returns a hidden context message", async () => {
+  test("before_agent_start returns a system prompt pointer", async () => {
     const host = createMockHost(["read", "ask"]);
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
     await host.emit("session_start", {}, ctx);
 
-    const result = injected(
-      await host.emit("before_agent_start", { prompt: "x", systemPrompt: ["BASE"] }, ctx),
-    );
+    const result = await host.emit("before_agent_start", { prompt: "x", systemPrompt: ["BASE"], reason: "prompt" }, ctx);
+    const prompt = systemPromptOf(result);
 
-    expect(result?.systemPrompt).toBeUndefined();
-    expect(result?.message?.customType).toBe("pstack-mode-context");
-    expect(result?.message?.display).toBe(false);
-    expect(result?.message?.content).toContain("Skill file:");
-    expect(result?.message?.content).toContain("Skill directory:");
-    expect(result?.message?.content).toContain("skill://<name>");
-    expect(result?.message?.content).toContain("# Poteto mode");
-    expect(result?.message?.content).toContain("When you need user input, use the ask tool.");
-    expect(result?.message?.content).toContain(
-      "Full skill body is included below; do not re-read unless you need the frontmatter.",
-    );
+    expect(prompt).toHaveLength(2);
+    expect(prompt?.[0]).toBe("BASE");
+    expect(prompt?.[1]).toContain(MODE_MARKER);
+    expect(prompt?.[1]).toContain("skill://poteto-mode");
+    expect(prompt?.[1]).toContain("realpath skill://poteto-mode");
+    expect(prompt?.[1]).toContain("omp-pstack/<name>");
+    expect(prompt?.[1]).toContain("When you need user input, use the ask tool.");
+    expect(prompt?.[1]).not.toContain(SKILL_FILE);
+    expect((result as { message?: unknown }).message).toBeUndefined();
+    expect(host.loaded).toEqual([]);
   });
 
-  test("before_agent_start replaces a stale context entry", async () => {
-    const host = createMockHost(["read"]);
-    pstackExtension(host.api);
-    const ctx = host.makeCtx({
-      hasUI: true,
-      entries: [
-        { type: "custom_message", id: "ctx", customType: "pstack-mode-context", content: "stale", display: false },
-        modeEntry(true),
-      ],
-    });
-    await host.emit("session_start", {}, ctx);
-
-    const result = injected(await host.emit("before_agent_start", {}, ctx));
-    expect(result?.message?.customType).toBe("pstack-mode-context");
-    expect(result?.message?.content).not.toBe("stale");
-    expect(result?.message?.content).not.toContain("SKILL-INDEX");
-  });
-
-  test("before_agent_start includes the ask hint whenever the ask tool is available", async () => {
+  test("before_agent_start includes the ask hint only when the ask tool is available", async () => {
     const noUiHost = createMockHost(["read", "ask"]);
     pstackExtension(noUiHost.api);
     const noUiCtx = noUiHost.makeCtx({ hasUI: false, entries: ENABLED });
     await noUiHost.emit("session_start", {}, noUiCtx);
-    expect(injected(await noUiHost.emit("before_agent_start", {}, noUiCtx))?.message?.content).toContain(
+    expect(systemPromptOf(await noUiHost.emit("before_agent_start", { systemPrompt: ["BASE"] }, noUiCtx))?.[1]).toContain(
       "When you need user input",
     );
 
@@ -419,140 +396,39 @@ describe("pstackExtension", () => {
     pstackExtension(noAskHost.api);
     const noAskCtx = noAskHost.makeCtx({ hasUI: true, entries: ENABLED });
     await noAskHost.emit("session_start", {}, noAskCtx);
-    expect(injected(await noAskHost.emit("before_agent_start", {}, noAskCtx))?.message?.content).not.toContain(
+    expect(systemPromptOf(await noAskHost.emit("before_agent_start", { systemPrompt: ["BASE"] }, noAskCtx))?.[1]).not.toContain(
       "When you need user input",
     );
   });
 
-  test("context replaces stale messages and keeps foreign custom messages", async () => {
+  test("before_agent_start skips a prompt that already carries the marker", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
     await host.emit("session_start", {}, ctx);
 
-    const stale = contextMessage({ content: "old" });
-    const otherCustom: Message = {
-      role: "custom",
-      customType: "other-extension",
-      content: "keep",
-      display: false,
-      timestamp: 3,
-    };
-    const user = userMessage();
-    const on = messagesOf(await host.emit("context", { messages: [stale, otherCustom, user] }, ctx));
-    expect(on).toHaveLength(3);
-    expect(on[0]?.customType).toBe("pstack-mode-context");
-    expect(on[0]?.content).not.toBe("old");
-    expect(on[1]).toBe(otherCustom);
-    expect(on[2]).toBe(user);
-
-    const offCtx = host.makeCtx({ hasUI: true, entries: DISABLED });
-    await host.emit("session_start", {}, offCtx);
-    expect(messagesOf(await host.emit("context", { messages: [stale, otherCustom, user] }, offCtx))).toEqual([
-      otherCustom,
-      user,
-    ]);
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE", MODE_MARKER] }, ctx)).toBeUndefined();
   });
 
-  test("context inserts at the stable prefix and memoizes the message", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
-    await host.emit("session_start", {}, ctx);
-    const user = userMessage();
-
-    const first = messagesOf(await host.emit("context", { messages: [user] }, ctx));
-    expect(first).toHaveLength(2);
-    expect(first[0]?.role).toBe("custom");
-    expect(first[1]).toBe(user);
-
-    const second = messagesOf(await host.emit("context", { messages: [user] }, ctx));
-    expect(second[0]).toBe(first[0]);
-    expect(second[0]?.timestamp).toBe(first[0]?.timestamp);
-
-    const summary: Message = { role: "compactionSummary", content: "summary", timestamp: 3 };
-    const third = messagesOf(await host.emit("context", { messages: [summary, user] }, ctx));
-    expect(third[0]).toBe(summary);
-    expect(third[1]?.role).toBe("custom");
-    expect(third[2]).toBe(user);
-  });
-
-  test("compaction keeps a current context message in the effective section", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const fresh = host.makeCtx({ hasUI: true, entries: ENABLED });
-    await host.emit("session_start", {}, fresh);
-    const prepared = injected(await host.emit("before_agent_start", {}, fresh));
-
-    const ctx = host.makeCtx({
-      hasUI: true,
-      entries: [
-        {
-          type: "custom_message",
-          id: "ctx",
-          customType: "pstack-mode-context",
-          content: prepared?.message?.content,
-          display: false,
-        },
-        modeEntry(true),
-        { type: "compaction", id: "c", firstKeptEntryId: "ctx" },
-      ],
-    });
-    await host.emit("session_start", {}, ctx);
-
-    expect(await host.emit("before_agent_start", {}, ctx)).toBeUndefined();
-  });
-
-  test("context does not duplicate a message returned by before_agent_start", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
-    await host.emit("session_start", {}, ctx);
-
-    const prepared = injected(await host.emit("before_agent_start", {}, ctx));
-    const injectedMessage: Message = {
-      role: "custom",
-      customType: prepared?.message?.customType,
-      content: prepared?.message?.content,
-      display: false,
-      timestamp: 10,
-    };
-    const user = userMessage();
-
-    expect(await host.emit("context", { messages: [injectedMessage, user] }, ctx)).toBeUndefined();
-  });
-
-  test("restores state across session switches", async () => {
+  test("restores state across session switches, branches, and trees", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
     const enabledCtx = host.makeCtx({ hasUI: true, entries: ENABLED });
     const emptyCtx = host.makeCtx({ hasUI: true, entries: [] });
-
-    await host.emit("session_start", {}, enabledCtx);
-    expect(injected(await host.emit("before_agent_start", {}, enabledCtx))).toBeDefined();
-    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
-
-    await host.emit("session_switch", { reason: "resume" }, emptyCtx);
-    expect(await host.emit("before_agent_start", {}, emptyCtx)).toBeUndefined();
-    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
-
-    await host.emit("session_switch", { reason: "resume" }, enabledCtx);
-    expect(injected(await host.emit("before_agent_start", {}, enabledCtx))).toBeDefined();
-  });
-
-  test("restores state on branch and tree navigation", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const enabledCtx = host.makeCtx({ hasUI: true, entries: ENABLED });
     const disabledCtx = host.makeCtx({ hasUI: true, entries: DISABLED });
 
     await host.emit("session_start", {}, enabledCtx);
-    await host.emit("session_branch", { reason: "branch" }, disabledCtx);
-    expect(await host.emit("before_agent_start", {}, disabledCtx)).toBeUndefined();
+    expect(systemPromptOf(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, enabledCtx))).toBeDefined();
+
+    await host.emit("session_switch", { reason: "resume" }, emptyCtx);
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, emptyCtx)).toBeUndefined();
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
 
+    await host.emit("session_branch", { reason: "branch" }, disabledCtx);
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, disabledCtx)).toBeUndefined();
+
     await host.emit("session_tree", { newLeafId: "x", oldLeafId: "y" }, enabledCtx);
-    expect(injected(await host.emit("before_agent_start", {}, enabledCtx))).toBeDefined();
+    expect(systemPromptOf(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, enabledCtx))).toBeDefined();
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
   });
 
@@ -563,14 +439,11 @@ describe("pstackExtension", () => {
 
     await host.emit("session_clear", {}, clearedCtx);
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
-    expect(await host.emit("before_agent_start", {}, clearedCtx)).toBeUndefined();
-
-    await host.emit("session_start", {}, clearedCtx);
-    expect(await host.emit("before_agent_start", {}, clearedCtx)).toBeUndefined();
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, clearedCtx)).toBeUndefined();
 
     const reenabledCtx = host.makeCtx({ hasUI: true, entries: [...ENABLED, RESET, ...ENABLED] });
     await host.emit("session_start", {}, reenabledCtx);
-    expect(injected(await host.emit("before_agent_start", {}, reenabledCtx))).toBeDefined();
+    expect(systemPromptOf(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, reenabledCtx))).toBeDefined();
   });
 
   test("ignores malformed mode entry data", async () => {
@@ -584,68 +457,38 @@ describe("pstackExtension", () => {
         entries: [{ type: "custom", customType: "pstack-mode", data }],
       });
       await host.emit("session_start", {}, ctx);
-      expect(await host.emit("before_agent_start", {}, ctx)).toBeUndefined();
+      expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, ctx)).toBeUndefined();
       expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
     }
   });
 
-  test("restores the newest mode marker", async () => {
-    const host = createMockHost();
+  test("missing skill leaves sticky off and one-shot notifies without sending", async () => {
+    const host = createMockHost([], { skills: [] });
     pstackExtension(host.api);
-    const ctx = host.makeCtx({ hasUI: true, entries: [modeEntry(true), modeEntry(false)] });
-
-    await host.emit("session_start", {}, ctx);
-    expect(await host.emit("before_agent_start", {}, ctx)).toBeUndefined();
-  });
-
-  test("ignores mode markers on non-custom entries", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const ctx = host.makeCtx({
-      hasUI: true,
-      entries: [{ type: "message", customType: "pstack-mode", data: { enabled: true } }],
-    });
-
-    await host.emit("session_start", {}, ctx);
-    expect(await host.emit("before_agent_start", {}, ctx)).toBeUndefined();
-  });
-
-  test("missing skill file leaves sticky off and one-shot notifies without sending", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api, { skillFile: path.join(tmpdir(), "missing-pstack-skill.md") });
     const ctx = host.makeCtx({ hasUI: true });
 
     await host.runCommand("poteto-mode", "sticky", ctx);
 
     expect(host.appended).toEqual([]);
     expect(host.statusCalls).toEqual([]);
-    expect(host.notifications.at(-1)?.message).toContain("pstack skill file not found");
-    expect(await host.emit("before_agent_start", {}, ctx)).toBeUndefined();
+    expect(host.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
+    expect(await host.emit("before_agent_start", { systemPrompt: ["BASE"] }, ctx)).toBeUndefined();
 
     await host.runCommand("poteto-mode", "fix the bug", ctx);
     expect(host.sent).toEqual([]);
     expect(host.sentCustom).toEqual([]);
-    expect(host.notifications.at(-1)?.message).toContain("pstack skill file not found");
+    expect(host.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
   });
 
-function stripOmpMultiBlankLines(text: string): string {
-  return text.replace(/\n{3,}/g, "\n");
-}
-
-  test("one-shot /poteto-mode matches OMP skill-prompt format, details, and LLM conversion", async () => {
-    const host = createMockHost();
+  test("one-shot reads the skill body through the registry and builds a skill URL prompt", async () => {
+    const host = createMockHost([], { commands: [] });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
-    const skillFile = path.resolve("skills/poteto-mode/SKILL.md");
-    const built = await buildSkillPromptMessage(
-      { name: "poteto-mode", filePath: skillFile, baseDir: path.dirname(skillFile) },
-      { args: "fix the bug" },
-      "user",
-    );
 
     await host.runCommand("poteto-mode", "fix the bug", ctx);
 
-    expect(host.appended).toEqual([]);
+    expect(host.loaded).toHaveLength(1);
+    expect(host.loaded[0]?.name).toBe("poteto-mode");
     expect(host.sent).toEqual([]);
     expect(host.sentCustom).toHaveLength(1);
     const record = host.sentCustom[0];
@@ -654,81 +497,27 @@ function stripOmpMultiBlankLines(text: string): string {
     expect(record?.message.attribution).toBe("user");
     expect(record?.message.display).toBe(true);
     expect(typeof record?.message.content).toBe("string");
-    const contentText = record?.message.content as string;
-    expect(stripOmpMultiBlankLines(contentText)).toBe(built.message);
+    const content = record?.message.content as string;
+    expect(content).toContain('[IMPORTANT: User invoked the "poteto-mode" skill');
+    expect(content).toContain(SKILL_BODY.trim());
+    expect(content).toContain("[Skill URL: skill://poteto-mode]");
+    expect(content).toContain("realpath skill://poteto-mode");
+    expect(content).toContain("omp-pstack/<name>");
+    expect(content).toContain("User: fix the bug");
+    expect(content).not.toContain("Skill directory:");
+    expect(content).not.toContain(SKILL_FILE);
     expect(record?.message.details).toEqual({
-      name: built.details.name,
-      path: built.details.path,
-      args: built.details.args,
-      lineCount: built.details.lineCount,
-    });
-
-    const customMsg: CustomMessage<SkillPromptDetails> = {
-      role: "custom",
-      customType: record.message.customType as string,
-      content: contentText,
-      display: record.message.display as boolean,
-      attribution: record.message.attribution as "user",
-      details: record.message.details as SkillPromptDetails,
-      timestamp: 1,
-    };
-    expect(isUserInvokedSkillPrompt(customMsg)).toBe(true);
-    expect(isUserTurnInitiator(customMsg)).toBe(true);
-    expect(convertToLlm([customMsg])).toEqual([
-      {
-        role: "user",
-        content: [{ type: "text", text: contentText }],
-        attribution: "user",
-        timestamp: 1,
-      },
-    ]);
-
-    const cleanDir = mkdtempSync(path.join(tmpdir(), "omp-pstack-clean-skill-"));
-    try {
-      const cleanSkillFile = path.join(cleanDir, "SKILL.md");
-      writeFileSync(cleanSkillFile, "---\nname: poteto-mode\ndescription: test\n---\n\n# Clean\n\nFollow steps.\n");
-      const cleanHost = createMockHost();
-      pstackExtension(cleanHost.api, { skillFile: cleanSkillFile });
-      const cleanBuilt = await buildSkillPromptMessage(
-        { name: "poteto-mode", filePath: cleanSkillFile, baseDir: cleanDir },
-        { args: "fix the bug" },
-        "user",
-      );
-      await cleanHost.runCommand("poteto-mode", "fix the bug", cleanHost.makeCtx({ hasUI: true }));
-      expect(cleanHost.sentCustom[0]?.message.content).toBe(cleanBuilt.message);
-      expect(cleanHost.sentCustom[0]?.message.details).toEqual({
-        name: cleanBuilt.details.name,
-        path: cleanBuilt.details.path,
-        args: cleanBuilt.details.args,
-        lineCount: cleanBuilt.details.lineCount,
-      });
-    } finally {
-      rmSync(cleanDir, { recursive: true, force: true });
-    }
+      name: "poteto-mode",
+      path: SKILL_FILE,
+      args: "fix the bug",
+      lineCount: SKILL_BODY.trim().split("\n").length,
+    } satisfies SkillPromptDetails);
   });
 
-  test("a failed one-shot reports the error without enabling sticky", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const ctx = host.makeCtx({ hasUI: true });
-    host.failSends(new Error("aborted"));
-
-    await host.runCommand("poteto-mode", "fix the bug", ctx);
-
-    expect(host.appended).toEqual([]);
-    expect(host.notifications.at(-1)?.message).toBe("Task was not sent: aborted");
-  });
-
-  test("one-shot forwards attached images from input when falling back to the command and clears stashed images afterward", async () => {
+  test("one-shot forwards attached images from input when falling back to the command", async () => {
     const host = createMockHost([], { commands: [] });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
-    const skillFile = path.resolve("skills/poteto-mode/SKILL.md");
-    const built = await buildSkillPromptMessage(
-      { name: "poteto-mode", filePath: skillFile, baseDir: path.dirname(skillFile) },
-      { args: "fix this screenshot" },
-      "user",
-    );
     const image: ImageAttachment = { type: "image", data: "abc", mimeType: "image/png" };
 
     const dispatched = await dispatchLikeHost(host, "  /poteto-mode fix this screenshot  ", ctx, [image]);
@@ -737,35 +526,15 @@ function stripOmpMultiBlankLines(text: string): string {
     const parts = host.sentCustom[0]?.message.content as Array<{ type: string; text?: string }>;
     expect(parts).toHaveLength(2);
     expect(parts[0]?.type).toBe("text");
-    expect(stripOmpMultiBlankLines(parts[0]?.text ?? "")).toBe(built.message);
+    expect(parts[0]?.text).toContain("[Skill URL: skill://poteto-mode]");
     expect(parts[1]).toEqual(image);
 
     await host.runCommand("poteto-mode", "fix this screenshot", ctx);
     expect(host.sentCustom).toHaveLength(2);
     expect(typeof host.sentCustom[1]?.message.content).toBe("string");
-    expect(stripOmpMultiBlankLines(host.sentCustom[1]?.message.content as string)).toBe(built.message);
-
-    await host.emit("input", { text: "/poteto-mode leaked task", images: [image] }, ctx);
-    await host.emit("input", { text: "unrelated message" }, ctx);
-    await host.runCommand("poteto-mode", "leaked task", ctx);
-    expect(host.sentCustom).toHaveLength(3);
-    expect(typeof host.sentCustom[2]?.message.content).toBe("string");
-
-    await host.emit("input", { text: "/poteto-mode session switch task", images: [image] }, ctx);
-    await host.emit("session_switch", { reason: "resume" }, ctx);
-    await host.runCommand("poteto-mode", "session switch task", ctx);
-    expect(host.sentCustom).toHaveLength(4);
-    expect(typeof host.sentCustom[3]?.message.content).toBe("string");
   });
 
-  test("print and json modes or missing sendMessage fall back to awaiting sendUserMessage with skill prompt content", async () => {
-    const skillFile = path.resolve("skills/poteto-mode/SKILL.md");
-    const built = await buildSkillPromptMessage(
-      { name: "poteto-mode", filePath: skillFile, baseDir: path.dirname(skillFile) },
-      { args: "fix the bug" },
-      "user",
-    );
-
+  test("print and json modes or missing sendMessage fall back to awaiting sendUserMessage", async () => {
     for (const mode of ["print", "json"] as const) {
       const host = createMockHost([], { commands: [] });
       pstackExtension(host.api);
@@ -775,7 +544,7 @@ function stripOmpMultiBlankLines(text: string): string {
       expect(host.sentCustom).toEqual([]);
       expect(host.sent).toHaveLength(1);
       expect(typeof host.sent[0]?.content).toBe("string");
-      expect(stripOmpMultiBlankLines(host.sent[0]?.content as string)).toBe(built.message);
+      expect(host.sent[0]?.content as string).toContain("[Skill URL: skill://poteto-mode]");
       expect(host.sent[0]?.options).toBeUndefined();
     }
 
@@ -785,12 +554,10 @@ function stripOmpMultiBlankLines(text: string): string {
     const image: ImageAttachment = { type: "image", data: "xyz", mimeType: "image/png" };
     await dispatchLikeHost(legacyHost, "/poteto-mode fix the bug", tuiCtx, [image]);
     expect(legacyHost.sent).toHaveLength(1);
-    const legacyParts = legacyHost.sent[0]?.content as Array<{ type: string; text?: string }>;
-    expect(legacyParts).toHaveLength(2);
-    expect(legacyParts[0]?.type).toBe("text");
-    expect(stripOmpMultiBlankLines(legacyParts[0]?.text ?? "")).toBe(built.message);
-    expect(legacyParts[1]).toEqual(image);
-    expect(legacyHost.sent[0]?.options).toBeUndefined();
+    const parts = legacyHost.sent[0]?.content as Array<{ type: string; text?: string }>;
+    expect(parts).toHaveLength(2);
+    expect(parts[0]?.text).toContain("[Skill URL: skill://poteto-mode]");
+    expect(parts[1]).toEqual(image);
   });
 
   test("command completions list the control words", () => {
@@ -820,14 +587,14 @@ function stripOmpMultiBlankLines(text: string): string {
     expect(host.notifications.at(-1)?.message).toBe("Poteto Mode sticky is already enabled.");
   });
 
-  test("sticky <task> with a missing skill file stops input without sending", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api, { skillFile: path.join(tmpdir(), "missing-pstack-skill.md") });
+  test("sticky <task> with a missing skill stops input without sending", async () => {
+    const host = createMockHost([], { skills: [] });
+    pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
 
     expect(await host.emit("input", { text: "/poteto-mode sticky fix the bug" }, ctx)).toEqual({ handled: true });
     expect(host.appended).toEqual([]);
-    expect(host.notifications.at(-1)?.message).toContain("pstack skill file not found");
+    expect(host.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
   });
 
   test("direct sticky <task> command enables sticky mode and sends the plain task", async () => {
@@ -880,47 +647,10 @@ function stripOmpMultiBlankLines(text: string): string {
     expect(host.sentCustom[0]?.message.customType).toBe(SKILL_PROMPT_MESSAGE_TYPE);
   });
 
-  test("ignores foreign skill:poteto-mode path and allows legacy undefined path", async () => {
-    const foreignHost = createMockHost([], {
-      commands: [
-        {
-          name: "skill:poteto-mode",
-          source: "skill",
-          path: "/tmp/foreign-pstack/poteto-mode/SKILL.md",
-        },
-      ],
-    });
-    pstackExtension(foreignHost.api);
-    const foreignCtx = foreignHost.makeCtx({ hasUI: true });
-
-    expect(await foreignHost.emit("input", { text: "/poteto-mode fix the bug" }, foreignCtx)).toBeUndefined();
-    const dispatched = await dispatchLikeHost(foreignHost, "/poteto-mode fix the bug", foreignCtx);
-    expect(dispatched.kind).toBe("command");
-    expect(foreignHost.sentCustom).toHaveLength(1);
-    expect(foreignHost.sentCustom[0]?.message.customType).toBe(SKILL_PROMPT_MESSAGE_TYPE);
-    expect((foreignHost.sentCustom[0]?.message.details as SkillPromptDetails).path).toBe(
-      path.resolve("skills/poteto-mode/SKILL.md"),
-    );
-
-    const legacyHost = createMockHost([], {
-      commands: [{ name: "skill:poteto-mode", source: "skill" }],
-    });
-    pstackExtension(legacyHost.api);
-    const legacyCtx = legacyHost.makeCtx({ hasUI: true });
-    expect(await legacyHost.emit("input", { text: "/poteto-mode fix the bug" }, legacyCtx)).toEqual({
-      text: "/skill:poteto-mode fix the bug",
-    });
-  });
-
-  test("routes to collision-namespaced skill command matching skillFile", async () => {
+  test("routes to the collision-namespaced skill command", async () => {
     const host = createMockHost([], {
-      commands: [
-        {
-          name: "skill:omp-pstack/poteto-mode",
-          source: "skill",
-          path: path.resolve("skills/poteto-mode/SKILL.md"),
-        },
-      ],
+      skills: [makeSkill({ name: "omp-pstack/poteto-mode" })],
+      commands: [{ name: "skill:omp-pstack/poteto-mode", source: "skill" }],
     });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
@@ -928,6 +658,51 @@ function stripOmpMultiBlankLines(text: string): string {
     expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, ctx)).toEqual({
       text: "/skill:omp-pstack/poteto-mode fix the bug",
     });
+  });
+
+  test("one-shot uses the namespaced skill URL when the registry reports a collision", async () => {
+    const host = createMockHost([], {
+      skills: [makeSkill({ name: "omp-pstack/poteto-mode" })],
+      commands: [],
+    });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+
+    const content = host.sentCustom[0]?.message.content as string;
+    expect(content).toContain("[Skill URL: skill://omp-pstack/poteto-mode]");
+    expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("omp-pstack/poteto-mode");
+  });
+
+  test("prefers the plugin copy over a bare user copy", async () => {
+    const userCopy = makeSkill({
+      name: "poteto-mode",
+      _source: {
+        provider: "builtin",
+        providerName: "OMP",
+        path: path.resolve(".omp/skills/poteto-mode/SKILL.md"),
+        level: "project",
+      },
+    });
+    const pluginCopy = makeSkill({
+      name: "omp-pstack/poteto-mode",
+      _source: {
+        provider: "claude-plugins",
+        providerName: "Claude Code Marketplace",
+        path: SKILL_FILE,
+        level: "user",
+        pluginName: "omp-pstack",
+      },
+    });
+    const host = createMockHost([], { skills: [userCopy, pluginCopy], commands: [] });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+
+    expect(host.loaded[0]?.name).toBe("omp-pstack/poteto-mode");
+    expect(host.sentCustom[0]?.message.content as string).toContain("skill://omp-pstack/poteto-mode");
   });
 
   test("does not double-expand poteto-mode when sticky is already active", async () => {
@@ -945,27 +720,6 @@ function stripOmpMultiBlankLines(text: string): string {
     expect(host.sent).toEqual([{ content: "follow up", options: undefined }]);
   });
 
-  test("context is a no-op when disabled without context messages and replaces stale messages in-place", async () => {
-    const host = createMockHost();
-    pstackExtension(host.api);
-    const offCtx = host.makeCtx({ hasUI: true, entries: [] });
-    await host.emit("session_start", {}, offCtx);
-    const u1 = userMessage("first");
-    const u2 = userMessage("second");
-    expect(await host.emit("context", { messages: [u1, u2] }, offCtx)).toBeUndefined();
-
-    const onCtx = host.makeCtx({ hasUI: true, entries: ENABLED });
-    await host.emit("session_start", {}, onCtx);
-    const stale = contextMessage({ content: "stale" });
-    const dup = contextMessage({ content: "stale-dup" });
-    const replaced = messagesOf(await host.emit("context", { messages: [u1, stale, dup, u2] }, onCtx));
-    expect(replaced).toHaveLength(3);
-    expect(replaced[0]).toBe(u1);
-    expect(replaced[1]?.customType).toBe("pstack-mode-context");
-    expect(replaced[1]?.content).toContain("# Poteto mode");
-    expect(replaced[2]).toBe(u2);
-  });
-
   test("subagents and revive turns do not inject or handle poteto-mode hooks", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
@@ -978,86 +732,36 @@ function stripOmpMultiBlankLines(text: string): string {
     await host.emit("session_start", {}, subCtx);
     expect(host.statusCalls).toEqual([]);
     expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, subCtx)).toBeUndefined();
-    expect(await host.emit("before_agent_start", { reason: "prompt" }, subCtx)).toBeUndefined();
-    expect(await host.emit("context", { messages: [userMessage()] }, subCtx)).toBeUndefined();
+    expect(await host.emit("before_agent_start", { reason: "prompt", systemPrompt: ["BASE"] }, subCtx)).toBeUndefined();
+    await host.runCommand("poteto-mode", "sticky", subCtx);
+    expect(host.appended).toEqual([]);
 
     const mainCtx = host.makeCtx({ hasUI: true, entries: ENABLED });
     await host.emit("session_start", {}, mainCtx);
-    expect(await host.emit("before_agent_start", { reason: "revive" }, mainCtx)).toBeUndefined();
+    expect(await host.emit("before_agent_start", { reason: "revive", systemPrompt: ["BASE"] }, mainCtx)).toBeUndefined();
   });
 
-  test("sticky mode switches to a replaced skill file without a session event", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "omp-pstack-upgrade-"));
-    try {
-      const first = path.join(dir, "v1", "skills", "poteto-mode", "SKILL.md");
-      const second = path.join(dir, "v2", "skills", "poteto-mode", "SKILL.md");
-      mkdirSync(path.dirname(first), { recursive: true });
-      mkdirSync(path.dirname(second), { recursive: true });
-      writeFileSync(first, "---\nname: poteto-mode\ndescription: v1\n---\n\nV1 BODY\n");
-      writeFileSync(second, "---\nname: poteto-mode\ndescription: v2\n---\n\nV2 BODY\n");
-      let current = first;
-      const host = createMockHost();
-      pstackExtension(host.api, {
-        skillFileResolver: () => ({ skillFile: current, skillDir: path.dirname(current), usingFallback: true }),
-      });
-      const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
-      await host.emit("session_start", {}, ctx);
-      expect(injected(await host.emit("before_agent_start", {}, ctx))?.message?.content).toContain("V1 BODY");
+  test("a failed body read notifies without sending", async () => {
+    const host = createMockHost([], { commands: [], loadError: new Error("missing") });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
 
-      rmSync(first);
-      current = second;
-      const next = injected(await host.emit("before_agent_start", {}, ctx));
-      expect(next?.message?.content).toContain("V2 BODY");
-      expect(next?.message?.content).toContain(path.dirname(second));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+
+    expect(host.sent).toEqual([]);
+    expect(host.sentCustom).toEqual([]);
+    expect(host.notifications.at(-1)?.message).toBe("pstack skill could not be read: missing");
   });
 
-  test("a missing native command path falls back to the local skill prompt", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "omp-pstack-stale-"));
-    try {
-      const skillFile = path.join(dir, "skills", "poteto-mode", "SKILL.md");
-      const stale = path.join(dir, "old", "SKILL.md");
-      mkdirSync(path.dirname(skillFile), { recursive: true });
-      mkdirSync(path.dirname(stale), { recursive: true });
-      writeFileSync(skillFile, "---\nname: poteto-mode\ndescription: test\n---\n\nBODY\n");
-      writeFileSync(stale, "old\n");
-      const host = createMockHost([], {
-        commands: [{ name: "skill:poteto-mode", source: "skill", path: stale }],
-      });
-      pstackExtension(host.api, { skillFile });
-      const ctx = host.makeCtx({ hasUI: true });
-      rmSync(stale);
+  test("a failed one-shot send reports the error without enabling sticky", async () => {
+    const host = createMockHost();
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+    host.failSends(new Error("aborted"));
 
-      expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, ctx)).toBeUndefined();
-      const dispatched = await dispatchLikeHost(host, "/poteto-mode fix the bug", ctx);
-      expect(dispatched.kind).toBe("command");
-      expect(host.sentCustom).toHaveLength(1);
-      expect((host.sentCustom[0]?.message.details as SkillPromptDetails).path).toBe(skillFile);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
 
-  test("skill cache notices a same-mtime size change", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "omp-pstack-cache-"));
-    try {
-      const skillFile = path.join(dir, "skills", "poteto-mode", "SKILL.md");
-      mkdirSync(path.dirname(skillFile), { recursive: true });
-      writeFileSync(skillFile, "---\nname: poteto-mode\ndescription: test\n---\n\nA\n");
-      const host = createMockHost();
-      pstackExtension(host.api, { skillFile });
-      const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
-      await host.emit("session_start", {}, ctx);
-      expect(injected(await host.emit("before_agent_start", {}, ctx))?.message?.content).toContain("A");
-
-      const stats = statSync(skillFile);
-      writeFileSync(skillFile, "---\nname: poteto-mode\ndescription: test\n---\n\nBB\n");
-      utimesSync(skillFile, stats.atime, stats.mtime);
-      expect(injected(await host.emit("before_agent_start", {}, ctx))?.message?.content).toContain("BB");
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(host.appended).toEqual([]);
+    expect(host.notifications.at(-1)?.message).toBe("Task was not sent: aborted");
   });
 });

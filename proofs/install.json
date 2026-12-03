@@ -9,7 +9,7 @@
   "inputs": [
     {
       "path": "AGENT-INSTALL.md",
-      "sha256": "6b57e2c5b9ceb6a702083512e682ac3abfeece2b47f33d99c67d2ea747594425"
+      "sha256": "5c853213e8125258567c9917a488ffd3c383b35a9cc7beae1a51388f4074e3c3"
     },
     {
       "path": "LICENSE",
@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f442b69a8941c89fc4a8e9584cb3c5b5e5ae86a9d99a7a1fc2ba9f3aec53fb9a"
+      "sha256": "19f145d01f237e54557fc9bbf85619bda6f801b6c53971780a6d2a4b8e66d01b"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -29,15 +29,11 @@
     },
     {
       "path": "agents/poteto-agent.md",
-      "sha256": "1cdbba6d66b4b06181c00c1dc6e76949de6dc4fd17690875743c0bd194176ac3"
+      "sha256": "b8b3fd4f6060d91462983d0993db4771aa1c3810fbb286e34de4dc4613bb4422"
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "9605d75d24c2e6488335e322d9b9117f962a873fe2033c5d5f64965d06f3504d"
-    },
-    {
-      "path": "extensions/pstack/install.ts",
-      "sha256": "c269f9697d7c6142d89ad1b903cbecfd86122c942a6c253c8a74b82fefaa6b64"
+      "sha256": "54c0d849329dfc71e5d46acade2dd1ff98630754e7ec7b38e76f3b8d4e4d92bc"
     },
     {
       "path": "extensions/pstack/interaction.ts",
@@ -45,7 +41,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "c6c603c1b895264bcf289a262ffe75eedc42d202cddd71825b884cf5b5246c4a"
+      "sha256": "7b2b776cc98279ded9464751962e583df780c8c2465ea2a60f94475de95b8c5b"
     },
     {
       "path": "scripts/command-probe.mjs",
@@ -53,7 +49,7 @@
     },
     {
       "path": "scripts/install-proof.mjs",
-      "sha256": "6fac36b631c13f34aacc7f6d73fa8bd984dc5408b9b78d9c61739cdb57d8e755"
+      "sha256": "6c9beb87dc2fea83e7911ea0c991a46f41973ef07d40e721bc2bf01e8f544d09"
     },
     {
       "path": "scripts/omp-command.mjs",
@@ -85,7 +81,7 @@
     },
     {
       "path": "skills/automate-me/SKILL.md",
-      "sha256": "d757d395da364dc0f82bcfb15585afd3b5dcac55b83b00715a56b4229f818118"
+      "sha256": "d17256beac779d18130e90a523c0328fd9704c26bf3e626741e06833c6ab8f0b"
     },
     {
       "path": "skills/benchmark-checklist/SKILL.md",
@@ -105,7 +101,7 @@
     },
     {
       "path": "skills/create-formal-verification-skill/SKILL.md",
-      "sha256": "30ef0ac27612ecd16fdc081112113221d673053cef3f8603db11932193861211"
+      "sha256": "e27d5e9853157da7d1a016ac8cc00d5c07e8e126b6bac4f326e21e8f511cf78c"
     },
     {
       "path": "skills/create-verification-skill/SKILL.md",
@@ -149,7 +145,7 @@
     },
     {
       "path": "skills/maintain-formal-verification-skill/SKILL.md",
-      "sha256": "0c96f54293542d3818b68754562b338073958781a9684454611dca37592e2d2c"
+      "sha256": "74f21e6066628e3eaaa4791ff5c0697176c891eed14f9e36bad5bb7c16d20c9e"
     },
     {
       "path": "skills/maintain-verification-skill/SKILL.md",
@@ -173,7 +169,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "fa8a30901243d47f7739f95d3838a2dba4948abb54c2c97732f300fdf5eec1fc"
+      "sha256": "bce35ca39956022f51252d4ea49df7a8234921f942cd1698cec24d186e7a82f5"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
@@ -321,7 +317,7 @@
     },
     {
       "path": "skills/poteto-mode/worker.md",
-      "sha256": "d051060527ab1649fb1e69d1e7d416950264f9955c3de3635c0d63569f1b90d8"
+      "sha256": "236242ee7cc597be82ae659eae7b2e5a216a4186636382364c2a9a7d1da1c84a"
     },
     {
       "path": "skills/principle-attack-the-premise/SKILL.md",
@@ -425,7 +421,7 @@
     },
     {
       "path": "skills/reflect/SKILL.md",
-      "sha256": "3a5c7bb55b9276e3c4c4631e35b138e4d95402901f27b4c63d3dfb81e7438439"
+      "sha256": "9a9e11c0956c19c89832b6c6a5a9b5e6660c7f3f87e24619c3065be0d6791cdb"
     },
     {
       "path": "skills/reframe/SKILL.md",
@@ -433,7 +429,7 @@
     },
     {
       "path": "skills/setup-pstack/SKILL.md",
-      "sha256": "65dc7ea307db2146e2253bd413f565837f3e14fae517649600216725b7e31d9a"
+      "sha256": "e8b5c379aa5cec0776166013d6b79f1c718cf052534a46188d489ad388cc1dda"
     },
     {
       "path": "skills/sharpen/SKILL.md",
@@ -453,7 +449,7 @@
     },
     {
       "path": "skills/statechart/SKILL.md",
-      "sha256": "2797da48cd8378b4667fca315d535f21340872763934db950b120ebb578f9e47"
+      "sha256": "c1322b8e9f97e1274e0ba925bef08d01b1d8d45bd75d126dc572fa7df276b16d"
     },
     {
       "path": "skills/statechart/references/render.md",
@@ -689,7 +685,7 @@
     },
     {
       "path": "skills/typescript-best-practices/SKILL.md",
-      "sha256": "50948e15ac126b86b1cee4165dc1ba442161d6afe13530276b0bb95cbc08fce2"
+      "sha256": "368ea301eff5744d5f6029d8562cf894fb327d6553d48b3d9d01230b6753e0ee"
     },
     {
       "path": "skills/typescript-best-practices/references/patterns.md",
@@ -705,7 +701,7 @@
     }
   ],
   "observations": {
-    "packageFileCount": 167,
+    "packageFileCount": 166,
     "discoveredSkillNames": [
       "architect",
       "arena",
