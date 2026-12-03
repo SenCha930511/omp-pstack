@@ -127,8 +127,8 @@ default empty allowlist loads them all.
   deletes bad comments with `edit` and inspects git history with `bash`, and
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
-  `/poteto-mode sticky [task]`, and `/poteto-mode off`. Sticky content is injected as a
-  hidden `custom_message`; off filters it.
+  `/poteto-mode sticky [task]`, and `/poteto-mode off`. Sticky adds a system-prompt
+  pointer to the skill URL; off stops the pointer.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
 branching, or navigating the session tree restores sticky state from that
@@ -150,7 +150,9 @@ stays off until you run `/poteto-mode sticky` again. One-shot
 | `/skill:poteto-mode` | omp native one-shot; does not enable sticky |
 
 Every bundled skill is registered. All but `setup-pstack` are hidden from the
-model catalog, so `/skill:<name>` and `skill://<name>` both resolve them. A
+model catalog, so `/skill:<name>` and `skill://<name>` both resolve them. When
+another skill holds the bare name, omp names this plugin's copy
+`omp-pstack/<name>`. A
 non-empty `skills.includeSkills` allowlist removes skills from the session;
 include the pstack names or clear it. `skills.ignoredSkills` and
 `disabledExtensions` can remove one too. The default empty allowlist needs no setup.

@@ -36,7 +36,7 @@ The diagram shows the common routes. The playbook set also covers hillclimbing a
 /poteto-mode status          show sticky state
 ```
 
-The plugin's extension registers `/poteto-mode`. Sticky mode injects the `poteto-mode` skill body as a hidden message, which is why it survives every turn while `/skill:poteto-mode` stays one-shot.
+The plugin's extension registers `/poteto-mode`. Sticky mode adds a system-prompt pointer to the skill URL, and omp rebuilds the system prompt every turn, so compaction cannot drop it while `/skill:poteto-mode` stays one-shot.
 
 `/poteto-mode <task>` is one-shot. It loads the full skill for that message and fades as the chat moves on. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends. `/poteto-mode sticky <task>` turns sticky on and runs `<task>` right away. `/poteto-mode off` stops it, and `/poteto-mode status` reports whether sticky is enabled.
 
