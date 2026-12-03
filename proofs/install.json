@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "d474c6a992ad97ace1fac511edcb91a3dcfad3bc4e75e272a8a8f6a05ad5cc4a"
+      "sha256": "0a1a431c17f368a027fa979e49e5dc42b6f12b3f41d584c954e34b44c49e2191"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -77,7 +77,7 @@
     },
     {
       "path": "skills/arena/SKILL.md",
-      "sha256": "c83a6e770db43bf3235da2bb3852d45a150b1367ca049249813ad4242be2ddce"
+      "sha256": "766039e3f8535e68e419b38c6e91b55da63c592fe36fcbe4bb01d207a5c24ebf"
     },
     {
       "path": "skills/automate-me/SKILL.md",
@@ -133,7 +133,7 @@
     },
     {
       "path": "skills/interrogate/SKILL.md",
-      "sha256": "a53bd5a43e8b69a3d12336fa5e9d76e88b51d0f233f7641f6afea8ef38f7d07f"
+      "sha256": "4b5b52df3fa08c4b7064899c0832226e933e3ec6019789ff85a9ec822eae58be"
     },
     {
       "path": "skills/ketchup-video/SKILL.md",
@@ -169,7 +169,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "d09873560e2f80f4470e6ca32a28b674dd19bc35aef489489a7658fe9aa80fab"
+      "sha256": "036d05db4fb322c6ef024adc022648a2006109a114ca1c3406e125087cfce042"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
@@ -429,7 +429,7 @@
     },
     {
       "path": "skills/setup-pstack/SKILL.md",
-      "sha256": "07d1e448ab9606827307650367c158ca55c1baa5e8386880d9b70f5d3ddde15e"
+      "sha256": "e8b5c379aa5cec0776166013d6b79f1c718cf052534a46188d489ad388cc1dda"
     },
     {
       "path": "skills/sharpen/SKILL.md",

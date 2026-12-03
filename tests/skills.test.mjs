@@ -153,9 +153,6 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
   assert.match(setup, /slow:\s*anthropic\/claude-opus-5\.5/);
   assert.match(setup, /smol:\s*openai\/gpt-5\.4-mini/);
-  assert.match(setup, /maxRecursionDepth/);
-  assert.match(setup, /isolation\.apply/);
-  assert.match(setup, /:xhigh.*:high.*:medium/);
 
   const recall = readFileSync(join(skillsDir, "recall", "SKILL.md"), "utf8");
   assert.doesNotMatch(recall, /\bls -t\b/);

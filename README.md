@@ -179,15 +179,12 @@ agent config, `~/.omp/agent/config.yml` by default or
 
 ```yaml
 task:
-  maxRecursionDepth: 2
   agentModelOverrides:
     poteto-agent: anthropic/claude-opus-5.5
     comment-sicko: openai/gpt-5.4-mini
 ```
 
-omp 19.4+ defaults `task.maxRecursionDepth` to `1`, which blocks nested spawns
-from `poteto-agent`; set it to `2` or higher to allow nested subagents. If you
-use [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync),
+If you use [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync),
 write the same mapping into its preset instead. Do not set both for one agent:
 model-sync treats an override as an explicit per-call model and skips it.
 
@@ -197,26 +194,17 @@ model-sync treats an override as an explicit per-call model and skips it.
 requires omp's per-call model selection:
 
 ```yaml
-modelRoles:
-  slow: anthropic/claude-opus-5.5
-  smol: openai/gpt-5.4-mini
 task:
   perCallModel: "on"
   perCallModelAllow:
     - anthropic/claude-opus-5.5
-    - openai/gpt-5.4-mini
-  isolation:
-    enabled: true
-    apply: false
+    - openai/gpt-5.4
+    - anthropic/claude-sonnet-5.5
 ```
 
-The models in `task.perCallModelAllow` must also be granted through a
-configured role under `modelRoles` or an agent's frontmatter `model`. Keep panel
-agents (`task`, `scout`) out of `task.agentModelOverrides`; a per-call `model`
-and an override conflict. When `task.isolation.enabled` is on, set
-`task.isolation.apply: false` if parallel `arena` or `interrogate` subagents
-pass `isolated: true`, because omp defaults `apply` to `true` (auto-applying
-worktree changes back to the parent checkout).
+The models must also be granted through a configured chat role or an agent's
+frontmatter `model`. Do not put an agent used by a panel in
+`task.agentModelOverrides`; a per-call `model` and an override conflict.
 
 Without per-call selection, every seat uses the agent's configured model.
 

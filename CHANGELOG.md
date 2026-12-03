@@ -5,7 +5,7 @@
 ### Poteto Mode
 
 - Added `--poteto-mode` startup enablement and native skill-prompt rendering.
-- Updated omp delegation guidance for recursion, model grants, worktree isolation, and archive history.
+- Updated omp archive history and reviewer routing guidance.
 
 ### Packaging
 

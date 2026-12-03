@@ -21,19 +21,15 @@ Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `
 
 ### 3. Budget, map, and confirm
 
-Ask for a budget: `large` (`:xhigh`, or the highest reasoning level the model supports), `medium` (`:high`, one step lower), `small` (`:medium`, two steps lower). Split the pstack agents into two groups:
+Ask for a budget: `large` (highest thinking level the model supports), `medium` (one step lower), `small` (two steps lower). Show every pstack agent with its model and thinking level:
 
-- Fixed-role agents (safe to pin in `task.agentModelOverrides` or `pi-model-sync`):
-  - `poteto-agent` (implementation delegate; may spawn nested helpers when `task.maxRecursionDepth` is `2` or higher)
-  - `comment-sicko` (comment deletion and workaround reviewer)
-  - `reviewer` (diff-review specialist)
-- Panel agents (used by `arena`, `swarm`, and `interrogate` — omit from `task.agentModelOverrides` when per-call models are enabled, because `omp` rejects a per-call `model` when the agent already has an override):
-  - `task` (generic worker; `interrogate` adversary)
-  - `scout` (read-only investigator; `arena` cross-judge)
+- `poteto-agent` (implementation delegate)
+- `comment-sicko` (comment deletion and workaround reviewer)
+- `task` (generic worker)
+- `scout` (read-only investigator)
+- `reviewer` (review specialist)
 
-To inherit the parent model, leave the agent out of the mapping; `omp` has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"` plus the chosen panel models in `task.perCallModelAllow`. Without it, every seat uses the agent's configured model. Also check:
-- `task.maxRecursionDepth`: `omp` 19.4+ defaults to `1`, which blocks nested spawns inside `poteto-agent`. Recommend setting `task.maxRecursionDepth: 2` when nested subagents are wanted.
-- `task.isolation.enabled` and `task.isolation.apply`: setting `enabled: true` allows `isolated: true` copy-on-write worktrees, while `apply` defaults to `true` (auto-applying worktree changes back to the parent checkout). Warn that `arena` and `interrogate` expect separate directories or `task.isolation.apply: false` when using `isolated: true` so candidate or repro edits do not overwrite the parent tree.
+To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"` plus the chosen models in `task.perCallModelAllow`. Without it, every seat uses the agent's configured model. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
 
 ### 4. Validate
 
@@ -41,7 +37,7 @@ Every model written must be in the detected set, including every model listed in
 
 ### 5. Write the routing
 
-Write the agreed fixed-role mapping (`poteto-agent`, `comment-sicko`, `reviewer`) with `task.agentModelOverrides` in `<agent dir>/config.yml`, appending `:xhigh`/`:high`/`:medium` according to the chosen budget. If `pi-model-sync` is installed and the user wants routing that follows the main model, write the same mapping into `<agent dir>/pi-model-sync.json` instead. Do not set both for the same agent: `pi-model-sync` treats an override as an explicit override and skips it. Keep `task` and `scout` out of `task.agentModelOverrides` whenever per-call panel models are enabled.
+Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. If `pi-model-sync` is installed and the user wants routing that follows the main model, write the same mapping into `<agent dir>/pi-model-sync.json` instead. Do not set both for the same agent: model-sync treats an override as an explicit per-call model and skips it. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
 
 When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `<agent dir>/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
 
@@ -50,14 +46,12 @@ modelRoles:
   slow: anthropic/claude-opus-5.5
   smol: openai/gpt-5.4-mini
 task:
-  maxRecursionDepth: 2
   perCallModel: "on"
   perCallModelAllow:
     - anthropic/claude-opus-5.5
     - openai/gpt-5.4-mini
   isolation:
     enabled: true # when subagent isolation was approved
-    apply: false
 ```
 
 ### 6. Confirm
