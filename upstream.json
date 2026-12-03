@@ -823,7 +823,7 @@
       "blob": "7358536071ed21b257da26adc1aec452c3d46466",
       "mode": "100644",
       "rule": "local",
-      "reason": "Writes omp task.agentModelOverrides, pi-model-sync, and perCallModel routing instead of a Cursor model rule. Resolves the active agent directory for named profiles.",
+      "reason": "Writes omp task.agentModelOverrides and perCallModel routing instead of a Cursor model rule. Resolves the active agent directory for named profiles.",
       "tests": [
         "tests/skills.test.mjs"
       ]

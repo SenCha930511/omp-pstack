@@ -146,8 +146,8 @@ stays off until you run `/poteto-mode sticky` again. One-shot
 | Upstream (pi / pi-herdr-agents) | This fork (omp) |
 | --- | --- |
 | `subagent` tool | `task` tool |
-| `subagents_write_task_models` | `task.agentModelOverrides` or `pi-model-sync` |
-| `models.tasks` / `models.agents` | `task.agentModelOverrides`, or `pi-model-sync` presets |
+| `subagents_write_task_models` | `task.agentModelOverrides` |
+| `models.tasks` / `models.agents` | `task.agentModelOverrides` |
 | `set_tasks` | `todo` |
 | per-call `role` | per-call `model` when `task.perCallModel` is on |
 | pi-herdr role pack | omp's conventional `agents/` discovery |
@@ -183,10 +183,6 @@ task:
     poteto-agent: anthropic/claude-opus-5.5
     comment-sicko: openai/gpt-5.4-mini
 ```
-
-If you use [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync),
-write the same mapping into its preset instead. Do not set both for one agent:
-model-sync treats an override as an explicit per-call model and skips it.
 
 ### Multi-model panels
 

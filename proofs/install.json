@@ -17,11 +17,11 @@
     },
     {
       "path": "NOTICE.md",
-      "sha256": "32d9d75650c0bf64b0131dd1a054f57feecfd72880de8a0008e83312f5d5f102"
+      "sha256": "fefc77ae01a019af77740832a37c1e1afcaf94ed1d87140d22ebd1bdb3f8fc91"
     },
     {
       "path": "README.md",
-      "sha256": "0a1a431c17f368a027fa979e49e5dc42b6f12b3f41d584c954e34b44c49e2191"
+      "sha256": "e24071a1c22ec5519f4a573dd50e80f742906f950ca73f74bc8d5f1e04d1921e"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -157,7 +157,7 @@
     },
     {
       "path": "skills/poteto-help/SKILL.md",
-      "sha256": "348a28c338f9047e15be3afc4d27fd7b2f0139ddcb20de109bd4fb281e644e45"
+      "sha256": "5d06d3edcf5c250640caa7936785c4defd1064c6989b94933a6c58eaadb93fc7"
     },
     {
       "path": "skills/poteto-help/references/prompting.md",
@@ -169,7 +169,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "036d05db4fb322c6ef024adc022648a2006109a114ca1c3406e125087cfce042"
+      "sha256": "c279625633cb95c9044da5dab742e78651b166b8b238c6ea98286f37c56bbeb4"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
@@ -429,7 +429,7 @@
     },
     {
       "path": "skills/setup-pstack/SKILL.md",
-      "sha256": "e8b5c379aa5cec0776166013d6b79f1c718cf052534a46188d489ad388cc1dda"
+      "sha256": "a493dd1f4ac3752a06d5bb794f3c69893313bcc368be5161880233c598ad8e43"
     },
     {
       "path": "skills/sharpen/SKILL.md",
