@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.12 - 2026-12-04
 
 ### Poteto Mode
 

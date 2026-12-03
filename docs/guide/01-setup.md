@@ -34,10 +34,10 @@ omp plugin install omp-pstack@sencha930511
 
 ```sh
 omp plugin install npm:omp-pstack
-omp plugin install npm:omp-pstack@0.3.11
+omp plugin install npm:omp-pstack@0.3.12
 ```
 
-The second npm command pins version 0.3.11.
+The second npm command pins version 0.3.12.
 
 ### Switch install sources
 
@@ -187,6 +187,6 @@ Watch the todo list. Its first items are the matched playbook's steps, the Featu
 
 `/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
 
-The `omp --poteto-mode` startup flag is [unreleased](../../CHANGELOG.md#unreleased).
+The `omp --poteto-mode` startup flag is available since 0.3.12.
 
 [Route work through `/poteto-mode`](./02-poteto-mode.md) covers the prompt shape and the commands in depth.
