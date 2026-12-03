@@ -1,11 +1,12 @@
 ---
 name: typescript-best-practices
 description: TypeScript best practices. Use when reading or editing any .ts or .tsx file.
-paths: ["**/*.ts", "**/*.tsx"]
 disable-model-invocation: true
 ---
 
 # TypeScript best practices
+
+OMP does not auto-load a skill by file glob. Invoke this skill explicitly, or follow poteto-mode's TypeScript non-negotiable.
 
 Apply the **principle-type-system-discipline** skill first.
 

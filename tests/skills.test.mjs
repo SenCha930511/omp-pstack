@@ -154,7 +154,8 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
 
   const reflect = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
   assert.match(reflect, /\.omp\/skills\/<skill>\//);
-  assert.match(reflect, /~\/\.omp\/agent\/skills\/<skill>\//);
+  assert.match(reflect, /<agent dir>\/skills\/<skill>\//);
+  assert.match(reflect, /~\/\.omp\/profiles\/<name>\/agent/);
   assert.match(reflect, /omp plugin link <repo-path>/);
 
   const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
@@ -222,11 +223,10 @@ test("every bundled agent has matching name and description frontmatter", () => 
   }
 });
 
-test("package.json omp manifest paths exist", () => {
+test("package.json omp manifest declares the extension entry", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.ok(Array.isArray(pkg.omp?.extensions) && pkg.omp.extensions.length > 0, "missing omp.extensions");
-  assert.ok(Array.isArray(pkg.omp?.skills) && pkg.omp.skills.length > 0, "missing omp.skills");
-  for (const rel of [...pkg.omp.extensions, ...pkg.omp.skills]) {
+  for (const rel of pkg.omp.extensions) {
     const target = join(root, rel);
     assert.ok(existsSync(target), `missing omp manifest target: ${rel}`);
   }

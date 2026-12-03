@@ -9,13 +9,15 @@ Configure omp's per-agent task routing, then offer the verification skills.
 
 ## Steps
 
+In this skill, `<agent dir>` is `~/.omp/agent` by default, or `~/.omp/profiles/<name>/agent` when `OMP_PROFILE` or `PI_PROFILE` names a profile.
+
 ### 1. Detect available models
 
 Enumerate the models omp exposes this session (`/models`, or the model registry's available models). If you cannot detect any, ask the user which models they have. Never write a model you have not confirmed is available.
 
 ### 2. Load current state
 
-Read `task.agentModelOverrides` from `~/.omp/agent/config.yml` (and the project `.omp/config.yml` if present). If `pi-model-sync` is installed, also read `~/.omp/agent/pi-model-sync.json`. Unconfigured agents inherit the parent model.
+Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `.omp/config.yml` if present). If `pi-model-sync` is installed, also read `<agent dir>/pi-model-sync.json`. Unconfigured agents inherit the parent model.
 
 ### 3. Budget, map, and confirm
 
@@ -35,9 +37,9 @@ Every model written must be in the detected set, including every model listed in
 
 ### 5. Write the routing
 
-Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `~/.omp/agent/config.yml`. If `pi-model-sync` is installed and the user wants routing that follows the main model, write the same mapping into `~/.omp/agent/pi-model-sync.json` instead. Do not set both for the same agent: model-sync treats an override as an explicit per-call model and skips it. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
+Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. If `pi-model-sync` is installed and the user wants routing that follows the main model, write the same mapping into `<agent dir>/pi-model-sync.json` instead. Do not set both for the same agent: model-sync treats an override as an explicit per-call model and skips it. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
 
-When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `~/.omp/agent/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
+When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `<agent dir>/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
 
 ```yaml
 modelRoles:
@@ -58,7 +60,7 @@ Tell the user the routing applies to new subagent spawns and that re-running thi
 
 ### 7. Hide this skill after setup
 
-Add `setup-pstack` to `skills.manualSkills` in `~/.omp/agent/config.yml`. Read the current array first and keep every entry already there; skip the write if `setup-pstack` is already listed. This removes the skill from the model catalog only, so `/skill:setup-pstack` and `skill://setup-pstack` keep working. Tell the user it takes effect in the next session. If the write is denied or fails, report it and finish the setup.
+Add `setup-pstack` to `skills.manualSkills` in `<agent dir>/config.yml`. Read the current array first and keep every entry already there; skip the write if `setup-pstack` is already listed. This removes the skill from the model catalog only, so `/skill:setup-pstack` and `skill://setup-pstack` keep working. Tell the user it takes effect in the next session. If the write is denied or fails, report it and finish the setup.
 
 ### 8. Offer a verification skill (optional)
 
@@ -68,4 +70,4 @@ Check whether the project has a way to drive the real app for proof (a `verify-*
 
 Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with `/skill:create-formal-verification-skill`." On yes, run `/skill:create-formal-verification-skill` (or read `skill://create-formal-verification-skill`). On no, move on without pushing.
 
-When developing or testing pstack itself, do not rewrite the user's `~/.omp/agent/config.yml`.
+When developing or testing pstack itself, do not rewrite the user's `<agent dir>/config.yml`.
