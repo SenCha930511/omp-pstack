@@ -323,3 +323,18 @@ test("rejects a config pin or upstream tree mismatch", () => {
   assert.equal(treeResult.ok, false);
   assert.ok(treeResult.errors.some((error) => error.includes("does not match recorded")));
 });
+
+test("ignores node_modules directories inside skills", () => {
+  const upstream = createUpstream({ "pstack/skills/a/SKILL.md": "a\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: {
+      "skills/a/SKILL.md": "a\n",
+      "skills/a/scripts/node_modules/pkg/SKILL.md": "ignored\n",
+      "skills/a/scripts/node_modules/pkg/index.js": "module.exports = {};\n",
+    },
+    entries: [verbatimEntry(upstream, "a/SKILL.md")],
+  });
+  const result = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(result.ok, true, result.errors.join("\n"));
+});

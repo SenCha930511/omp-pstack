@@ -10,6 +10,11 @@ export const FORBIDDEN_PATTERNS = [
   { label: "generalPurpose", regex: /\bgeneralPurpose\b/ },
   { label: "/visualize", regex: /\/visualize\b/ },
   { label: "plugins/cache/", regex: /plugins\/cache\// },
+  { label: ".cursor/skills", regex: /\.cursor\/skills/ },
+  { label: "create-skill", regex: /\bcreate-skill\b/ },
+  { label: "/deslop", regex: /\/deslop\b/ },
+  { label: "run_in_background", regex: /\brun_in_background\b/ },
+  { label: "Custom Mode", regex: /\bCustom Mode\b/ },
 ];
 
 export function findForbiddenReferences(text) {
