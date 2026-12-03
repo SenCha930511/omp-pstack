@@ -55,7 +55,7 @@ omp plugin install omp-pstack@sencha930511
 omp plugin install npm:omp-pstack
 ```
 
-To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.10`.
+To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.11`.
 
 ### Switching install sources
 
@@ -105,7 +105,7 @@ and `omp --poteto-mode` starts a session with sticky mode enabled.
 `/skill:poteto-mode` remains omp's native one-shot skill command and does not
 enable sticky mode. Interactive sessions also rewrite bare workflow commands to
 `/skill:<name>` when no non-skill command collides with that name, while
-`/skill:<name>` works everywhere including print mode.
+`/skill:<name>` works in interactive and RPC sessions, and in print mode on omp 19.4+.
 
 The `--poteto-mode` startup flag and bare workflow shorthand are
 [unreleased](CHANGELOG.md#unreleased). Published releases do not include them yet.
@@ -134,8 +134,8 @@ default empty allowlist loads them all.
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
   `/poteto-mode sticky [task]`, `/poteto-mode off`, `--poteto-mode`, and
-  zero-collision bare workflow shorthand. Sticky content is injected as a
-  hidden `custom_message`; off filters it.
+  zero-collision bare workflow shorthand. Sticky adds a system-prompt pointer
+  to the skill URL; off stops the pointer.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
 branching, or navigating the session tree restores sticky state from that
@@ -157,7 +157,9 @@ stays off until you run `/poteto-mode sticky` again. One-shot
 | `/skill:poteto-mode` | omp native one-shot; does not enable sticky |
 
 Every bundled skill is registered. All but `setup-pstack` are hidden from the
-model catalog, so `/skill:<name>` and `skill://<name>` both resolve them. A
+model catalog, so `/skill:<name>` and `skill://<name>` both resolve them. When
+another skill holds the bare name, omp names this plugin's copy
+`omp-pstack/<name>`. A
 non-empty `skills.includeSkills` allowlist removes skills from the session;
 include the pstack names or clear it. `skills.ignoredSkills` and
 `disabledExtensions` can remove one too. The default empty allowlist needs no setup.
@@ -173,8 +175,9 @@ omp's `task` tool resolves a subagent model in this order:
 2. the agent's frontmatter `model`
 3. the parent session's model
 
-To pin an agent globally, add it to `task.agentModelOverrides` in
-`~/.omp/agent/config.yml`:
+To pin an agent globally, add it to `task.agentModelOverrides` in the active
+agent config, `~/.omp/agent/config.yml` by default or
+`~/.omp/profiles/<name>/agent/config.yml` under a named profile:
 
 ```yaml
 task:

@@ -11,6 +11,23 @@
 
 - Excluded dependency directories from bundled skills and upstream file checks.
 
+## 0.3.11 - 2026-12-03
+
+### Poteto Mode
+
+- `/poteto-mode` finds the loaded skill through omp's skill registry and reads its body with `loadSkillPromptBody`, so the extension no longer resolves plugin cache paths or falls back to project and user links.
+- Sticky mode adds a system-prompt pointer to the skill URL instead of storing a hidden `custom_message`, so compaction cannot drop it and the context handler is gone.
+- One-shot prompts use the skill URL and `realpath` guidance instead of an absolute skill directory, so restricted folders do not block reads or scripts.
+
+### Skills
+
+- `automate-me` writes mode skills directly under the OMP skills root and uses the active profile's agent directory.
+- `setup-pstack`, `reflect`, and `automate-me` resolve `OMP_PROFILE`/`PI_PROFILE` agent directories.
+- `create-formal-verification-skill` and `maintain-formal-verification-skill` use `.omp/skills`.
+- `poteto-mode` names the TypeScript skill and the `realpath skill://` script rule.
+- `typescript-best-practices` drops the OMP-inert `paths` frontmatter.
+- `statechart` resolves its script through `realpath skill://statechart`.
+
 ## 0.3.10 - 2026-12-02
 
 ### Upstream sync

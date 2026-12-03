@@ -5,11 +5,15 @@ in full before running commands.
 
 ## Contract
 
-- Ask before editing `~/.omp/agent/config.yml`. It is global and persistent.
+- Ask before editing `<agent dir>/config.yml`. It is global and persistent.
 - Never restart or kill the user's session. Tell them to start a new one.
 - Run one command at a time and report its output.
 - If a step fails, stop and report the failing command and its output. Do not
   guess a workaround.
+
+In this guide, `<agent dir>` is `~/.omp/agent` by default, or
+`~/.omp/profiles/<name>/agent` when `OMP_PROFILE` or `PI_PROFILE` names a
+profile.
 
 ## 1. Check the host
 
@@ -48,7 +52,7 @@ Verify:
 omp plugin list
 ```
 
-`omp-pstack` must be listed at 0.3.10 or newer.
+`omp-pstack` must be listed at 0.3.11 or newer.
 
 Only one runtime package named `omp-pstack` can exist in one OMP install scope.
 If another source is already installed, OMP reports a runtime package name
@@ -87,15 +91,12 @@ not apply there.
 A 0.2.0 entry is the old file-path build. Installing an already-installed
 plugin without force fails, so use the upgrade path above.
 
-On the first request after resuming, the extension replaces a stored payload
-that differs from the current one.
-
 ## 4. Check the skill configuration
 
 Read the user's config:
 
 ```sh
-rg -n -A40 '^(skills|disabledExtensions):' ~/.omp/agent/config.yml
+rg -n -A40 '^(skills|disabledExtensions):' <agent dir>/config.yml
 ```
 
 Four keys can keep a skill out of the session. Check all of them:
@@ -123,7 +124,7 @@ entries. After it writes the routing, `setup-pstack` adds itself to
 Do not edit the file without explicit approval. Back it up first:
 
 ```sh
-cp ~/.omp/agent/config.yml ~/.omp/agent/config.yml.bak
+cp <agent dir>/config.yml <agent dir>/config.yml.bak
 ```
 
 ## 5. Verify hide mode
@@ -165,7 +166,7 @@ across turns. `/poteto-mode off` stops it. The `--poteto-mode` startup flag is
 | `Unknown skill: architect` | `includeSkills`, `ignoredSkills`, or `disabledExtensions` | check all four keys in step 4 |
 | `/skill:architect` missing | skill not loaded, or commands disabled | check step 4 and `enableSkillCommands` |
 | `omp plugin list` shows 0.2.0 | stale install | use step 3 |
-| A resumed session's reply mentions `SKILL-INDEX.md` | sticky payload stored by an older build | the first request after resuming replaces it in the effective context; the journal keeps the old entry |
+| A resumed session's reply mentions `SKILL-INDEX.md` | sticky payload stored by an older build | start a new session; the current build adds a system-prompt pointer instead of replacing old journal entries |
 | `architect` appears in the model's skill catalog | missing `disable-model-invocation` | report a bug; do not edit the skill |
 
 ## Rollback

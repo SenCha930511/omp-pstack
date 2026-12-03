@@ -1,6 +1,6 @@
 {
   "name": "omp-pstack",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "description": "pstack skills, Poteto Mode, and bundled agents for omp (oh-my-pi). omp-only fork of @casualjim/pi-pstack.",
   "license": "MIT",
   "author": "SenCha930511",
@@ -49,9 +49,6 @@
   "omp": {
     "extensions": [
       "./extensions/pstack"
-    ],
-    "skills": [
-      "./skills"
     ]
   },
   "devDependencies": {
@@ -68,7 +65,7 @@
     "test:docs": "node --test scripts/test-docs.mjs",
     "release:bump": "node scripts/bump-release.mjs",
     "test:skills": "node --test tests/*.test.mjs",
-    "test:extension": "bun test tests/extension.test.ts tests/install.test.ts",
+    "test:extension": "bun test tests/extension.test.ts",
     "test:graph": "bun scripts/test-load-graph.ts",
     "test:release-scripts": "node --test scripts/test-check-release-versions.mjs scripts/test-bump-release.mjs scripts/test-verify-release-tarball.mjs",
     "test:sync-script": "node --test scripts/test-sync-upstream.mjs scripts/test-upstream-range.mjs scripts/test-sync-ack.mjs scripts/test-check-upstream.mjs",

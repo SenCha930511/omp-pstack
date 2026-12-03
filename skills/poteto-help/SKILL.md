@@ -67,7 +67,7 @@ omp --poteto-mode           start session with Poteto Mode sticky on
 
 The default answer is `/poteto-mode`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt.
 
-Every bundled skill is registered. `/skill:<name>` works unless `skills.includeSkills` excludes it, or `skills.ignoredSkills` / `disabledExtensions` removes it. Interactive sessions also rewrite bare `/<skill>` shorthand (such as bare `/arena`) to `/skill:<skill>` when no non-skill command collides with it, while `/skill:<name>` remains the canonical form for print mode and transcripts.
+Every bundled skill is registered. `/skill:<name>` works unless `skills.includeSkills` excludes it, or `skills.ignoredSkills` / `disabledExtensions` removes it. Interactive sessions also rewrite bare `/<skill>` shorthand (such as bare `/arena`) to `/skill:<skill>` when no non-skill command collides with it, while `/skill:<name>` remains the canonical form for interactive and RPC sessions, and for print mode on omp 19.4+.
 
 | The user wants to | Skill |
 |---|---|

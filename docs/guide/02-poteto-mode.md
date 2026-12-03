@@ -39,7 +39,7 @@ omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode status          show sticky state
 ```
 
-The plugin's extension registers `/poteto-mode` and the `--poteto-mode` startup flag. Sticky mode injects the `poteto-mode` skill body as a hidden message, which is why it survives every turn while `/skill:poteto-mode` stays one-shot. Interactive sessions also rewrite bare workflow commands to `/skill:<name>` when no non-skill command collides with that name, while `/skill:<name>` remains the canonical form across print mode and transcripts.
+The plugin's extension registers `/poteto-mode` and the `--poteto-mode` startup flag. Sticky mode adds a system-prompt pointer to the skill URL, and omp rebuilds the system prompt every turn, so compaction cannot drop it while `/skill:poteto-mode` stays one-shot. Interactive sessions also rewrite bare workflow commands to `/skill:<name>` when no non-skill command collides with that name. `/skill:<name>` remains the canonical form for interactive and RPC sessions, and for print mode on omp 19.4+.
 
 `/poteto-mode <task>` is one-shot. It loads the full skill for that message and fades as the chat moves on. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends. `/poteto-mode sticky <task>` turns sticky on and runs `<task>` right away. `/poteto-mode off` stops it, and `/poteto-mode status` reports whether sticky is enabled.
 
