@@ -83,7 +83,7 @@ The workflow skills use omp's real agent registry:
 - `poteto-agent` for implementation delegates.
 - `comment-sicko` for `/skill:no-comments`.
 
-Model routing is `task.agentModelOverrides`, an optional `pi-model-sync` preset, or the parent model, as [setup](./01-setup.md#route-models-per-agent) describes.
+Model routing is `task.agentModelOverrides` or the parent model, as [setup](./01-setup.md#route-models-per-agent) describes.
 
 **Pitfall:** do not skip this page's skills because "the agent will read the code anyway." An agent that starts editing without a traced model tends to fix the symptom at the first plausible spot. `/skill:how` first is cheaper than the second bug.
 

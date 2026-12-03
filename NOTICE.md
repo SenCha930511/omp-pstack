@@ -17,9 +17,8 @@ changes are also released under the MIT License.
 
 - Delegation uses omp's native `task` tool instead of pi-herdr-agents'
   `subagent` tool.
-- Model routing uses omp's `task.agentModelOverrides` or optional
-  `pi-model-sync` presets instead of `subagents_write_task_models`,
-  `models.tasks`, and `models.agents`.
+- Model routing uses omp's `task.agentModelOverrides` instead of
+  `subagents_write_task_models`, `models.tasks`, and `models.agents`.
 - Task tracking uses omp's `todo` tool instead of `set_tasks`.
 - Panel skills (`swarm`, `arena`, `interrogate`) use omp's per-call `model`
   with `task.perCallModel: "on"` and `task.perCallModelAllow`.

@@ -24,7 +24,7 @@ Infer the need from the message and the conversation. A named situation, such as
 
 Check the state that changes the answer, and mention it only when it does:
 
-- No per-agent model routing configured through `task.agentModelOverrides` (or `pi-model-sync`) means every agent runs on the parent model, which is the cheapest default.
+- No per-agent model routing configured through `task.agentModelOverrides` means every agent runs on the parent model, which is the cheapest default.
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/skill:create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/skill:create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/skill:maintain-formal-verification-skill` if the question touches that code.
 
@@ -36,12 +36,12 @@ When role routing is unconfigured and it matters, ask whether the user wants to 
 ## Get set up
 
 1. Install the plugin into omp (`omp plugin install omp-pstack@omp-pstack` from this repo's marketplace, `omp plugin install omp-pstack@sencha930511` from the external catalog, or `omp plugin install npm:omp-pstack`; locally `omp plugin link /path/to/omp-pstack`).
-2. Optionally run [`/skill:setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each pstack agent through `task.agentModelOverrides` (or `pi-model-sync`), and offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
+2. Optionally run [`/skill:setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each pstack agent through `task.agentModelOverrides`, and offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
 3. Start a real task with `/poteto-mode`, a goal, and a check that can pass or fail.
 
 Installing changes nothing until the user invokes a skill. The [README](../../README.md) has the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
 
-If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Configure cheaper models per agent through `task.agentModelOverrides` (or `pi-model-sync`); an unconfigured agent runs on the chat's model. A shorter panel list runs fewer subagents, one for each entry. Save `/poteto-mode` for work that needs rigor.
+If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/skill:setup-pstack` and pick a smaller budget or cheaper models. An unconfigured agent runs on the chat's model. A shorter panel list runs fewer subagents, one for each entry. Save `/poteto-mode` for work that needs rigor.
 
 pstack installs into omp as `omp-pstack`.
 
@@ -143,7 +143,7 @@ Principles are one-rule skills that `/poteto-mode` reads and cites in its replie
 |---|---|
 | The mode stopped applying | One-shot affects one message only. Start the task with `/poteto-mode <task>` again, or run `/poteto-mode sticky` to keep it across turns. Within a session, say "new task" to switch playbooks. |
 | A question got treated as the next step of the last task | Say "new task", or say the turn doesn't need the mode. |
-| A new model choice had no effect | Per-agent routing applies to new subagent spawns. Check `task.agentModelOverrides` (or the `pi-model-sync` preset) took effect. |
+| A new model choice had no effect | Per-agent routing applies to new subagent spawns. Check that `task.agentModelOverrides` took effect. |
 | Runs cost more than expected | See the cost paragraph under Get set up. |
 | A skill didn't load on its own | Skills load when the user types them or when `/poteto-mode` runs them, and it doesn't run every skill. |
 | Parallel agents overwrote each other | Give each agent its own worktree; omp subagents run locally, so they share the machine. |

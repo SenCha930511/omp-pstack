@@ -11,6 +11,10 @@
 
 - Excluded dependency directories from bundled skills and upstream file checks.
 
+### Skills
+
+- Setup guidance now documents only omp's built-in per-agent model routing.
+
 ## 0.3.11 - 2026-12-03
 
 ### Poteto Mode

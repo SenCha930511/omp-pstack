@@ -17,7 +17,7 @@ Enumerate the models omp exposes this session (`/models`, or the model registry'
 
 ### 2. Load current state
 
-Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `.omp/config.yml` if present). If `pi-model-sync` is installed, also read `<agent dir>/pi-model-sync.json`. Unconfigured agents inherit the parent model.
+Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `.omp/config.yml` if present). Unconfigured agents inherit the parent model.
 
 ### 3. Budget, map, and confirm
 
@@ -37,7 +37,7 @@ Every model written must be in the detected set, including every model listed in
 
 ### 5. Write the routing
 
-Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. If `pi-model-sync` is installed and the user wants routing that follows the main model, write the same mapping into `<agent dir>/pi-model-sync.json` instead. Do not set both for the same agent: model-sync treats an override as an explicit per-call model and skips it. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
+Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
 
 When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `<agent dir>/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
 
