@@ -65,7 +65,7 @@ Correct the log, not the story. The audit never edits or removes a row, even an 
 
 ## Cross-model review of the trail
 
-Before handing back, spawn `reviewer` on a different model family from the one that did the work. Self-review is not a substitute. The reviewer reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick the reviewer's configured thinking level for the job, per the Subagents section of the **poteto-mode** skill. If the reviewer's configured model is the same family as the work, report that the cross-model requirement cannot be met instead of silently using the same family.
+Before handing back, spawn `scout` (read-only) or `task` on a different model family from the one that did the work (omp's built-in `reviewer` agent is specialized for git-diff reviews and enforces a diff schema when `task.structured` is on). Self-review is not a substitute. The reviewer reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick the reviewer's configured reasoning level for the job, per the Subagents section of the **poteto-mode** skill. If no different-family `scout` or `task` call can run, report that the cross-model requirement cannot be met instead of silently using the same family.
 
 - Decisions logged with weak or absent evidence.
 - Verification steps skipped or claimed without proof in the transcript.

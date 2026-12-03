@@ -52,7 +52,7 @@ Verify:
 omp plugin list
 ```
 
-`omp-pstack` must be listed at 0.3.9 or newer.
+`omp-pstack` must be listed at 0.3.11 or newer.
 
 Only one runtime package named `omp-pstack` can exist in one OMP install scope.
 If another source is already installed, OMP reports a runtime package name
@@ -155,8 +155,9 @@ loaded; check the four keys in step 4.
 /poteto-mode <task>
 ```
 
-One-shot. `/poteto-mode sticky` keeps it on across turns. `/poteto-mode off`
-stops it.
+One-shot. `/poteto-mode sticky` (or starting `omp --poteto-mode`) keeps it on
+across turns. `/poteto-mode off` stops it. The `--poteto-mode` startup flag is
+[unreleased](CHANGELOG.md#unreleased).
 
 ## Troubleshooting
 
