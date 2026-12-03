@@ -164,7 +164,7 @@ stops it.
 | `Unknown skill: architect` | `includeSkills`, `ignoredSkills`, or `disabledExtensions` | check all four keys in step 4 |
 | `/skill:architect` missing | skill not loaded, or commands disabled | check step 4 and `enableSkillCommands` |
 | `omp plugin list` shows 0.2.0 | stale install | use step 3 |
-| A resumed session's reply mentions `SKILL-INDEX.md` | sticky payload stored by an older build | the first request after resuming replaces it in the effective context; the journal keeps the old entry |
+| A resumed session's reply mentions `SKILL-INDEX.md` | sticky payload stored by an older build | start a new session; the current build adds a system-prompt pointer instead of replacing old journal entries |
 | `architect` appears in the model's skill catalog | missing `disable-model-invocation` | report a bug; do not edit the skill |
 
 ## Rollback
