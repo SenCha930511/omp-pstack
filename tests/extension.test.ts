@@ -914,57 +914,25 @@ describe("pstackExtension", () => {
     });
   });
 
-  test("rewrites bare bundled workflow commands without hijacking collisions, principles, or foreign skills", async () => {
+  test("leaves bare workflow commands as plain prompts", async () => {
     const host = createMockHost([], {
-      skills: [
-        makeSkill(),
-        makeSkill({ name: "arena" }),
-        makeSkill({ name: "omp-pstack/how" }),
-        makeSkill({ name: "omp-pstack/poteto-help~2" }),
-        makeSkill({ name: "principle-simplicity" }),
-        makeSkill({ name: "reflect" }),
-        makeSkill({ name: "bro" }),
-        makeSkill({
-          name: "why",
-          _source: {
-            provider: "claude-plugins",
-            providerName: "Claude Code Marketplace",
-            path: "/tmp/other-plugin/why/SKILL.md",
-            level: "user",
-            pluginName: "other-plugin",
-          },
-        }),
-      ],
+      skills: [makeSkill(), makeSkill({ name: "arena" }), makeSkill({ name: "omp-pstack/how" })],
       commands: [
         ...DEFAULT_SKILL_COMMANDS,
         { name: "skill:arena", source: "skill" },
         { name: "skill:omp-pstack/how", source: "skill" },
-        { name: "skill:omp-pstack/poteto-help~2", source: "skill" },
-        { name: "skill:principle-simplicity", source: "skill" },
-        { name: "skill:reflect", source: "skill" },
-        { name: "reflect", source: "extension" },
-        { name: "skill:bro", source: "skill" },
-        { name: "bro", source: "prompt" },
-        { name: "skill:why", source: "skill" },
       ],
     });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
 
-    expect(await host.emit("input", { text: "/arena compare approaches" }, ctx)).toEqual({
-      text: "/skill:arena compare approaches",
+    expect(await dispatchLikeHost(host, "/arena compare approaches", ctx)).toEqual({
+      kind: "prompt",
+      text: "/arena compare approaches",
     });
-    expect(await host.emit("input", { text: "/how does auth work" }, ctx)).toEqual({
-      text: "/skill:omp-pstack/how does auth work",
+    expect(await dispatchLikeHost(host, "/how does auth work", ctx)).toEqual({
+      kind: "prompt",
+      text: "/how does auth work",
     });
-    expect(await host.emit("input", { text: "  /poteto-help  " }, ctx)).toEqual({
-      text: "/skill:omp-pstack/poteto-help~2",
-    });
-    expect(await host.emit("input", { text: "/skill:arena already qualified" }, ctx)).toBeUndefined();
-    expect(await host.emit("input", { text: "/principle-simplicity" }, ctx)).toBeUndefined();
-    expect(await host.emit("input", { text: "/reflect on this" }, ctx)).toBeUndefined();
-    expect(await host.emit("input", { text: "/bro explain again" }, ctx)).toBeUndefined();
-    expect(await host.emit("input", { text: "/why did this fail" }, ctx)).toBeUndefined();
-    expect(await host.emit("input", { text: "/arena/subpath" }, ctx)).toBeUndefined();
   });
 });
