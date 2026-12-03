@@ -216,18 +216,6 @@ export default function (pi: ExtensionAPI) {
     return pi.getCommands().some((cmd) => cmd.source === "skill" && cmd.name === name) ? name : undefined;
   }
 
-  function findBundledSkillCommandName(skillName: string): string | undefined {
-    if (skillName === SKILL_NAME || skillName.startsWith("principle-") || typeof pi.getCommands !== "function") {
-      return undefined;
-    }
-    const commands = pi.getCommands();
-    if (commands.some((cmd) => cmd.source !== "skill" && cmd.name === skillName)) return undefined;
-    const skill = findBundledSkill(pi, skillName);
-    if (!skill) return undefined;
-    const name = pi.pi.getSkillSlashCommandName(skill);
-    return commands.some((cmd) => cmd.source === "skill" && cmd.name === name) ? name : undefined;
-  }
-
   async function sendPlainTask(ctx: ExtensionContext, task: string, images?: AttachedImages): Promise<void> {
     const content = images && images.length > 0 ? [{ type: "text" as const, text: task }, ...images] : task;
     try {
@@ -358,15 +346,7 @@ export default function (pi: ExtensionAPI) {
     if (isSubagent(ctx)) return;
     pendingOneShotImages = undefined;
     const match = /^\s*\/poteto-mode(?:\s+([\s\S]*))?$/.exec(event.text);
-    if (!match) {
-      const bareMatch = /^\s*\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/.exec(event.text);
-      if (!bareMatch) return;
-      const skillName = bareMatch[1];
-      const resolved = skillName ? findBundledSkillCommandName(skillName) : undefined;
-      if (!resolved) return;
-      const rest = bareMatch[2]?.trim();
-      return { text: rest ? `/${resolved} ${rest}` : `/${resolved}` };
-    }
+    if (!match) return;
     const parsed = parsePotetoCommand(match[1] ?? "");
     if (parsed.kind === "usage" || parsed.kind === "status" || parsed.kind === "off") {
       return event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
