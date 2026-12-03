@@ -134,7 +134,7 @@ Run:
 - `scout`, the read-only investigator
 - `reviewer`, the review specialist
 
-It writes the agreed mapping to `task.agentModelOverrides` in `~/.omp/agent/config.yml`. If [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync) is installed, it can write the same mapping into that plugin's preset instead. Do not set both for one agent. Model-sync treats an override as an explicit per-call model and skips it.
+It writes the agreed mapping to `task.agentModelOverrides` in the active agent config, `~/.omp/agent/config.yml` by default or `~/.omp/profiles/<name>/agent/config.yml` under a named profile. If [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync) is installed, it can write the same mapping into that plugin's preset instead. Do not set both for one agent. Model-sync treats an override as an explicit per-call model and skips it.
 
 omp resolves a subagent model in this order:
 

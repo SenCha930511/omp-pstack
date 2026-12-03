@@ -168,8 +168,9 @@ omp's `task` tool resolves a subagent model in this order:
 2. the agent's frontmatter `model`
 3. the parent session's model
 
-To pin an agent globally, add it to `task.agentModelOverrides` in
-`~/.omp/agent/config.yml`:
+To pin an agent globally, add it to `task.agentModelOverrides` in the active
+agent config, `~/.omp/agent/config.yml` by default or
+`~/.omp/profiles/<name>/agent/config.yml` under a named profile:
 
 ```yaml
 task:
