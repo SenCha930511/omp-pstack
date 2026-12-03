@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { FORBIDDEN_PATTERNS } from "../scripts/upstream-patterns.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const skillsDir = join(root, "skills");
@@ -13,6 +14,7 @@ const skillNames = readdirSync(skillsDir).filter((name) => statSync(join(skillsD
 function walkMarkdown(dir) {
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules") continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walkMarkdown(full));
     else if (entry.name.endsWith(".md")) files.push(full);
@@ -109,22 +111,10 @@ test("bundled skills are hidden from the model catalog", () => {
 });
 
 test("skills do not reference Cursor-specific tooling", () => {
-  const forbidden = [
-    /~\/\.cursor\//,
-    /\bsubagent_type\b/,
-    /\bcloud_base_branch\b/,
-    /pstack-models\.mdc/,
-    /environment:\s*"cloud"/,
-    /\bAskQuestion\b/,
-    /cursor-team-kit/,
-    /\bgeneralPurpose\b/,
-    /\/visualize\b/,
-    /plugins\/cache\//,
-  ];
   for (const file of skillMarkdown) {
     const text = readFileSync(file, "utf8");
-    for (const pattern of forbidden) {
-      assert.doesNotMatch(text, pattern, `${file}: Cursor-specific reference ${pattern}`);
+    for (const { regex } of FORBIDDEN_PATTERNS) {
+      assert.doesNotMatch(text, regex, `${file}: Cursor-specific reference ${regex}`);
     }
   }
 });
@@ -142,6 +132,8 @@ test("poteto-mode autonomy matches Cursor", () => {
 test("poteto-help documents the sticky commands, recipes, install, and reframe", () => {
   const text = readFileSync(join(skillsDir, "poteto-help", "SKILL.md"), "utf8");
   assert.match(text, /\[`reframe`\]\(\.\.\/reframe\/SKILL\.md\)/);
+  assert.match(text, /Lean 4/);
+  assert.match(text, /--poteto-mode/);
   assert.match(text, /\/poteto-mode sticky \[task\]/);
   assert.match(text, /\/poteto-mode off/);
   assert.match(text, /\/poteto-mode status/);
@@ -160,6 +152,13 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
   assert.match(setup, /slow:\s*anthropic\/claude-opus-5\.5/);
   assert.match(setup, /smol:\s*openai\/gpt-5\.4-mini/);
+  assert.match(setup, /maxRecursionDepth/);
+  assert.match(setup, /isolation\.apply/);
+  assert.match(setup, /:xhigh.*:high.*:medium/);
+
+  const recall = readFileSync(join(skillsDir, "recall", "SKILL.md"), "utf8");
+  assert.doesNotMatch(recall, /\bls -t\b/);
+  assert.match(recall, /archive\.sessions/);
 });
 
 test("how and arena use scout, interrogate uses task", () => {
@@ -251,6 +250,7 @@ test("agents use only supported omp frontmatter fields", () => {
   const tools = toolsLine[1].split(",").map((tool) => tool.trim());
   assert.deepEqual(tools, ["read", "grep", "glob", "edit", "bash"]);
   assert.doesNotMatch(toolsLine[1], /\b(task|write)\b/);
+  assert.match(sicko, /\r?\nreadSummarize:\s*false\r?\n/);
 });
 
 test("skills do not keep stale porting paths", () => {

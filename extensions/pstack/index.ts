@@ -8,6 +8,7 @@ import { preferredAskTool } from "./interaction.js";
 const MODE_ENTRY = "pstack-mode";
 const CONTEXT_TYPE = "pstack-mode-context";
 const SKILL_NAME = "poteto-mode";
+const FLAG_NAME = "poteto-mode";
 const SKILL_PROMPT_TYPE = "skill-prompt";
 const LOADED_ROOT = packageRoot();
 const STATUS_TEXT = "pstack: poteto mode";
@@ -208,7 +209,7 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
     if (ctx.hasUI) ctx.ui.setStatus(MODE_ENTRY, enabled ? STATUS_TEXT : undefined);
   }
 
-  function restorePotetoMode(ctx: ExtensionContext): void {
+  function restorePotetoMode(ctx: ExtensionContext, applyStartupFlag = false): void {
     pendingOneShotImages = undefined;
     refreshAnchor(ctx);
     if (isSubagent(ctx)) {
@@ -216,14 +217,32 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
       return;
     }
     let enabled = false;
+    let hasExplicitState = false;
     for (const entry of ctx.sessionManager.getBranch()) {
       if (entry.type === "reset_boundary") {
         enabled = false;
+        hasExplicitState = true;
         continue;
       }
       if (entry.type === "custom" && entry.customType === MODE_ENTRY) {
         enabled = isPotetoModeEnabled(entry.data);
+        hasExplicitState = true;
       }
+    }
+    if (
+      applyStartupFlag &&
+      !hasExplicitState &&
+      typeof pi.getFlag === "function" &&
+      pi.getFlag(FLAG_NAME) === true
+    ) {
+      if (readSkillBody(ctx) === undefined) {
+        notify(ctx, `pstack skill file not found at ${refreshAnchor(ctx).skillFile}`, "error");
+        applyMode(ctx, false);
+        return;
+      }
+      applyMode(ctx, true);
+      pi.appendEntry(MODE_ENTRY, { enabled: true });
+      return;
     }
     applyMode(ctx, enabled);
   }
@@ -253,25 +272,49 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
     notify(ctx, "Poteto Mode sticky disabled for this session.");
   }
 
-  function findSkillCommandName(ctx: ExtensionContext): string | undefined {
-    if (typeof pi.getCommands !== "function") return undefined;
-    const current = refreshAnchor(ctx);
-    const targetPath = path.resolve(current.skillFile);
-    const targetReal = realpathIfExists(targetPath);
-    const commands = pi.getCommands();
+  function matchSkillCommand(
+    commands: ReturnType<NonNullable<ExtensionAPI["getCommands"]>>,
+    targetPath: string,
+    expectedCommandName: string,
+  ): string | undefined {
+    const resolvedTarget = path.resolve(targetPath);
+    const targetReal = realpathIfExists(resolvedTarget);
     for (const cmd of commands) {
       if (cmd.source !== "skill") continue;
       if (cmd.path !== undefined) {
         const commandPath = path.resolve(cmd.path);
         if (!fs.existsSync(commandPath)) continue;
-        if (commandPath === targetPath) return cmd.name;
+        if (commandPath === resolvedTarget) return cmd.name;
         const commandReal = realpathIfExists(commandPath);
         if (targetReal !== undefined && commandReal === targetReal) return cmd.name;
         continue;
       }
-      if (cmd.name === "skill:poteto-mode") return cmd.name;
+      if (cmd.name === expectedCommandName) return cmd.name;
     }
     return undefined;
+  }
+
+  function findBundledSkillCommandName(ctx: ExtensionContext, skillName: string): string | undefined {
+    if (
+      !skillName ||
+      skillName === SKILL_NAME ||
+      skillName.startsWith("principle-") ||
+      typeof pi.getCommands !== "function"
+    ) {
+      return undefined;
+    }
+    const current = refreshAnchor(ctx);
+    const bundledSkillFile = path.resolve(path.dirname(current.skillDir), skillName, "SKILL.md");
+    if (!fs.existsSync(bundledSkillFile)) return undefined;
+    const commands = pi.getCommands();
+    if (commands.some((cmd) => cmd.source !== "skill" && cmd.name === skillName)) return undefined;
+    return matchSkillCommand(commands, bundledSkillFile, `skill:${skillName}`);
+  }
+
+  function findSkillCommandName(ctx: ExtensionContext): string | undefined {
+    if (typeof pi.getCommands !== "function") return undefined;
+    const current = refreshAnchor(ctx);
+    return matchSkillCommand(pi.getCommands(), current.skillFile, "skill:poteto-mode");
   }
 
   function buildOneShotSkillPrompt(
@@ -320,7 +363,25 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
       notify(ctx, `pstack skill file not found at ${refreshAnchor(ctx).skillFile}`, "error");
       return;
     }
-    const built = buildOneShotSkillPrompt(ctx, body, task);
+    const current = refreshAnchor(ctx);
+    const trimmedTask = task.trim();
+    let built: { text: string; details: SkillPromptDetails };
+    if (typeof pi.pi?.buildSkillPromptMessage === "function") {
+      try {
+        const native = await pi.pi.buildSkillPromptMessage(
+          { name: SKILL_NAME, filePath: current.skillFile, baseDir: current.skillDir },
+          { args: trimmedTask },
+          "user",
+        );
+        built = { text: native.message, details: native.details };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        notify(ctx, `Task was not sent: ${message}`, "error");
+        return;
+      }
+    } else {
+      built = buildOneShotSkillPrompt(ctx, body, task);
+    }
     const content =
       images && images.length > 0 ? [{ type: "text" as const, text: built.text }, ...images] : built.text;
     // In print/json modes, print-mode.ts calls session.waitForIdle() immediately after
@@ -354,7 +415,15 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
     }
   }
 
-  pi.on("session_start", (_event, ctx) => restorePotetoMode(ctx));
+  if (typeof pi.registerFlag === "function") {
+    pi.registerFlag(FLAG_NAME, {
+      description: "Enable Poteto Mode sticky for the session on startup.",
+      type: "boolean",
+      default: false,
+    });
+  }
+
+  pi.on("session_start", (_event, ctx) => restorePotetoMode(ctx, true));
   pi.on("session_switch", (_event, ctx) => restorePotetoMode(ctx));
   pi.on("session_branch", (_event, ctx) => restorePotetoMode(ctx));
   pi.on("session_tree", (_event, ctx) => restorePotetoMode(ctx));
@@ -403,7 +472,15 @@ export default function (pi: ExtensionAPI, options: ExtensionOptions = {}) {
     if (isSubagent(ctx)) return;
     pendingOneShotImages = undefined;
     const match = /^\s*\/poteto-mode(?:\s+([\s\S]*))?$/.exec(event.text);
-    if (!match) return;
+    if (!match) {
+      const bareMatch = /^\s*\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/.exec(event.text);
+      if (!bareMatch) return;
+      const skillName = bareMatch[1];
+      const resolved = skillName ? findBundledSkillCommandName(ctx, skillName) : undefined;
+      if (!resolved) return;
+      const rest = bareMatch[2]?.trim();
+      return { text: rest ? `/${resolved} ${rest}` : `/${resolved}` };
+    }
     const parsed = parsePotetoCommand(match[1] ?? "");
     if (parsed.kind === "usage" || parsed.kind === "status" || parsed.kind === "off") {
       return event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;

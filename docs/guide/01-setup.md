@@ -34,10 +34,10 @@ omp plugin install omp-pstack@sencha930511
 
 ```sh
 omp plugin install npm:omp-pstack
-omp plugin install npm:omp-pstack@0.3.9
+omp plugin install npm:omp-pstack@0.3.10
 ```
 
-The second npm command pins version 0.3.9.
+The second npm command pins version 0.3.10.
 
 ### Switch install sources
 
@@ -154,9 +154,9 @@ task:
     - openai/gpt-5.4
 ```
 
-Those models must also be granted through a configured chat role or an agent's frontmatter `model`. Without per-call selection, every seat uses the agent's configured model. Do not put an agent used by a panel in `task.agentModelOverrides`, because a per-call `model` and an override conflict.
+Those models must also be granted through `modelRoles` or an agent's frontmatter `model`. Without per-call selection, every seat uses the agent's configured model. Keep panel agents (`task`, `scout`) out of `task.agentModelOverrides`, because a per-call `model` and an override conflict.
 
-Setup can also enable `task.isolation.enabled: true`, which lets parallel code-editing subagents run in separate copy-on-write worktrees when a brief passes `isolated: true`.
+omp 19.4+ defaults `task.maxRecursionDepth` to `1`, which blocks nested spawns from `poteto-agent`; setup recommends `task.maxRecursionDepth: 2` when nested subagents are wanted. Setup can also enable `task.isolation.enabled: true` so briefs can pass `isolated: true` copy-on-write worktrees, and recommends `task.isolation.apply: false` when `arena` or `interrogate` passes `isolated: true` because omp defaults `apply` to `true` (auto-applying isolated changes back to the parent checkout).
 
 The routing applies to new subagent spawns. A rerun updates it in place.
 
@@ -185,6 +185,8 @@ Pick something real but small, and describe it the way you would describe it to 
 
 Watch the todo list. Its first items are the matched playbook's steps, the Feature playbook for this prompt.
 
-`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, and `/poteto-mode off` stops it. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+
+The `omp --poteto-mode` startup flag is [unreleased](../../CHANGELOG.md#unreleased).
 
 [Route work through `/poteto-mode`](./02-poteto-mode.md) covers the prompt shape and the commands in depth.

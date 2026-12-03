@@ -55,7 +55,7 @@ omp plugin install omp-pstack@sencha930511
 omp plugin install npm:omp-pstack
 ```
 
-To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.9`.
+To pin the npm version, use `omp plugin install npm:omp-pstack@0.3.10`.
 
 ### Switching install sources
 
@@ -100,9 +100,15 @@ delegates through omp's `task` tool.
 
 Use `/poteto-mode sticky` to keep the workflow on every later turn, or
 `/poteto-mode sticky <task>` to enable sticky mode and run `<task>` right away,
-and `/poteto-mode off` to stop it. `/poteto-mode status` shows the current state.
+and `/poteto-mode off` to stop it. `/poteto-mode status` shows the current state,
+and `omp --poteto-mode` starts a session with sticky mode enabled.
 `/skill:poteto-mode` remains omp's native one-shot skill command and does not
-enable sticky mode.
+enable sticky mode. Interactive sessions also rewrite bare workflow commands to
+`/skill:<name>` when no non-skill command collides with that name, while
+`/skill:<name>` works everywhere including print mode.
+
+The `--poteto-mode` startup flag and bare workflow shorthand are
+[unreleased](CHANGELOG.md#unreleased). Published releases do not include them yet.
 
 Other entry points:
 
@@ -127,7 +133,8 @@ default empty allowlist loads them all.
   deletes bad comments with `edit` and inspects git history with `bash`, and
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
-  `/poteto-mode sticky [task]`, and `/poteto-mode off`. Sticky content is injected as a
+  `/poteto-mode sticky [task]`, `/poteto-mode off`, `--poteto-mode`, and
+  zero-collision bare workflow shorthand. Sticky content is injected as a
   hidden `custom_message`; off filters it.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
@@ -146,7 +153,7 @@ stays off until you run `/poteto-mode sticky` again. One-shot
 | `set_tasks` | `todo` |
 | per-call `role` | per-call `model` when `task.perCallModel` is on |
 | pi-herdr role pack | omp's conventional `agents/` discovery |
-| `/poteto-mode` extension command | `/poteto-mode <task>` one-shot, `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status` |
+| `/poteto-mode` extension command | `/poteto-mode <task>` one-shot, `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status`, `--poteto-mode`, plus interactive bare shorthand |
 | `/skill:poteto-mode` | omp native one-shot; does not enable sticky |
 
 Every bundled skill is registered. All but `setup-pstack` are hidden from the
@@ -171,12 +178,15 @@ To pin an agent globally, add it to `task.agentModelOverrides` in
 
 ```yaml
 task:
+  maxRecursionDepth: 2
   agentModelOverrides:
     poteto-agent: anthropic/claude-opus-5.5
     comment-sicko: openai/gpt-5.4-mini
 ```
 
-If you use [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync),
+omp 19.4+ defaults `task.maxRecursionDepth` to `1`, which blocks nested spawns
+from `poteto-agent`; set it to `2` or higher to allow nested subagents. If you
+use [`pi-model-sync`](https://github.com/SenCha930511/pi-model-sync),
 write the same mapping into its preset instead. Do not set both for one agent:
 model-sync treats an override as an explicit per-call model and skips it.
 
@@ -186,17 +196,26 @@ model-sync treats an override as an explicit per-call model and skips it.
 requires omp's per-call model selection:
 
 ```yaml
+modelRoles:
+  slow: anthropic/claude-opus-5.5
+  smol: openai/gpt-5.4-mini
 task:
   perCallModel: "on"
   perCallModelAllow:
     - anthropic/claude-opus-5.5
-    - openai/gpt-5.4
-    - anthropic/claude-sonnet-5.5
+    - openai/gpt-5.4-mini
+  isolation:
+    enabled: true
+    apply: false
 ```
 
-The models must also be granted through a configured chat role or an agent's
-frontmatter `model`. Do not put an agent used by a panel in
-`task.agentModelOverrides`; a per-call `model` and an override conflict.
+The models in `task.perCallModelAllow` must also be granted through a
+configured role under `modelRoles` or an agent's frontmatter `model`. Keep panel
+agents (`task`, `scout`) out of `task.agentModelOverrides`; a per-call `model`
+and an override conflict. When `task.isolation.enabled` is on, set
+`task.isolation.apply: false` if parallel `arena` or `interrogate` subagents
+pass `isolated: true`, because omp defaults `apply` to `true` (auto-applying
+worktree changes back to the parent checkout).
 
 Without per-call selection, every seat uses the agent's configured model.
 

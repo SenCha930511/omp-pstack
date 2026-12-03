@@ -21,6 +21,8 @@
   "files": [
     "extensions/",
     "skills/",
+    "!skills/**/node_modules",
+    "!skills/**/node_modules/**",
     "!skills/statechart/scripts/test/**",
     "!skills/**/*.test.ts",
     "agents/",

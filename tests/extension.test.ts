@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import {
@@ -56,7 +56,13 @@ const DEFAULT_SKILL_COMMANDS: SlashCommand[] = [
 
 function createMockHost(
   activeTools: string[] = [],
-  options: { omitSendMessage?: boolean; omitGetCommands?: boolean; commands?: SlashCommand[] } = {},
+  options: {
+    omitSendMessage?: boolean;
+    omitGetCommands?: boolean;
+    commands?: SlashCommand[];
+    flags?: Record<string, boolean | string>;
+    piSdk?: { buildSkillPromptMessage?: typeof buildSkillPromptMessage };
+  } = {},
 ) {
   const registeredCommands = options.commands ?? DEFAULT_SKILL_COMMANDS;
   const handlers = new Map<string, EventHandler[]>();
@@ -64,6 +70,8 @@ function createMockHost(
   const statusCalls: Array<{ key: string; value: string | undefined }> = [];
   const notifications: Array<{ message: string; type?: string }> = [];
   const commands = new Map<string, Command>();
+  const registeredFlags = new Map<string, { description?: string; type: "boolean" | "string"; default?: boolean | string }>();
+  const flagValues = { ...options.flags };
   const sent: Array<{ content: string | unknown[]; options?: unknown }> = [];
   const sentCustom: Array<{ message: Record<string, unknown>; options?: unknown }> = [];
   let sendError: Error | undefined;
@@ -83,11 +91,24 @@ function createMockHost(
     registerCommand(name: string, commandOptions: Command) {
       commands.set(name, commandOptions);
     },
+    registerFlag(name: string, flagOptions: { description?: string; type: "boolean" | "string"; default?: boolean | string }) {
+      registeredFlags.set(name, flagOptions);
+      if (!(name in flagValues) && flagOptions.default !== undefined) {
+        flagValues[name] = flagOptions.default;
+      }
+    },
+    getFlag(name: string) {
+      return flagValues[name];
+    },
     async sendUserMessage(content: string | unknown[], sendOptions?: unknown) {
       if (sendError) throw sendError;
       sent.push({ content, options: sendOptions });
     },
   };
+
+  if (options.piSdk) {
+    api.pi = options.piSdk;
+  }
 
   if (!options.omitGetCommands) {
     api.getCommands = () => registeredCommands;
@@ -139,6 +160,7 @@ function createMockHost(
     statusCalls,
     notifications,
     commands,
+    registeredFlags,
     sent,
     sentCustom,
     makeCtx,
@@ -1056,6 +1078,146 @@ function stripOmpMultiBlankLines(text: string): string {
       writeFileSync(skillFile, "---\nname: poteto-mode\ndescription: test\n---\n\nBB\n");
       utimesSync(skillFile, stats.atime, stats.mtime);
       expect(injected(await host.emit("before_agent_start", {}, ctx))?.message?.content).toContain("BB");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("--poteto-mode flag enables sticky mode on fresh session_start without overriding explicit history", async () => {
+    const host = createMockHost([], { flags: { "poteto-mode": true } });
+    pstackExtension(host.api);
+    expect(host.registeredFlags.get("poteto-mode")).toEqual({
+      description: "Enable Poteto Mode sticky for the session on startup.",
+      type: "boolean",
+      default: false,
+    });
+
+    const freshCtx = host.makeCtx({ hasUI: true });
+    await host.emit("session_start", {}, freshCtx);
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
+    expect(host.appended).toEqual([{ customType: "pstack-mode", data: { enabled: true } }]);
+
+    const disabledCtx = host.makeCtx({ hasUI: true, entries: DISABLED });
+    await host.emit("session_start", {}, disabledCtx);
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    await host.emit("session_start", {}, host.makeCtx({ hasUI: true, entries: [RESET] }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    const subHost = createMockHost([], { flags: { "poteto-mode": true } });
+    pstackExtension(subHost.api);
+    await subHost.emit(
+      "session_start",
+      {},
+      subHost.makeCtx({ hasUI: false, agent: { kind: "sub", id: "0-task", name: "task", depth: 1 } }),
+    );
+    expect(subHost.appended).toEqual([]);
+
+    const missingHost = createMockHost([], { flags: { "poteto-mode": true } });
+    pstackExtension(missingHost.api, { skillFile: "/nonexistent/skills/poteto-mode/SKILL.md" });
+    await missingHost.emit("session_start", {}, missingHost.makeCtx({ hasUI: true }));
+    expect(missingHost.notifications.at(-1)).toEqual({
+      message: "pstack skill file not found at /nonexistent/skills/poteto-mode/SKILL.md",
+      type: "error",
+    });
+    expect(missingHost.appended).toEqual([]);
+    expect(missingHost.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    await host.emit("session_clear", {}, host.makeCtx({ hasUI: true }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+    await host.emit("session_switch", {}, host.makeCtx({ hasUI: true }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+  });
+
+  test("one-shot delegates skill prompt rendering to pi.buildSkillPromptMessage when available", async () => {
+    const skillFile = path.resolve("skills/poteto-mode/SKILL.md");
+    const calls: Array<{ name: string; args: string }> = [];
+    const customRenderer: typeof buildSkillPromptMessage = async (skill, input) => {
+      calls.push({ name: skill.name, args: input.args });
+      return {
+        message: `[SDK RENDERED:${skill.name}] ${input.args}`,
+        details: {
+          name: skill.name,
+          path: skill.filePath,
+          args: input.args,
+          lineCount: 42,
+        },
+      };
+    };
+    const host = createMockHost([], { commands: [], piSdk: { buildSkillPromptMessage: customRenderer } });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    await host.runCommand("poteto-mode", "ship it", ctx);
+    expect(calls).toEqual([{ name: "poteto-mode", args: "ship it" }]);
+    expect(host.sentCustom).toHaveLength(1);
+    expect(host.sentCustom[0]?.message).toMatchObject({
+      customType: SKILL_PROMPT_MESSAGE_TYPE,
+      content: "[SDK RENDERED:poteto-mode] ship it",
+      details: { name: "poteto-mode", path: skillFile, args: "ship it", lineCount: 42 },
+    });
+
+    const failingRenderer: typeof buildSkillPromptMessage = async () => {
+      throw new Error("boom");
+    };
+    const failingHost = createMockHost([], { commands: [], piSdk: { buildSkillPromptMessage: failingRenderer } });
+    pstackExtension(failingHost.api);
+    const failCtx = failingHost.makeCtx({ hasUI: true });
+    await failingHost.runCommand("poteto-mode", "ship it", failCtx);
+    expect(failingHost.sentCustom).toEqual([]);
+    expect(failingHost.sent).toEqual([]);
+    expect(failingHost.notifications.at(-1)).toEqual({
+      message: "Task was not sent: boom",
+      type: "error",
+    });
+  });
+
+  test("rewrites bare bundled workflow commands without hijacking collisions, principles, or foreign skills", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "omp-pstack-bare-cmd-"));
+    try {
+      const foreignSkill = path.join(dir, "foreign-why", "SKILL.md");
+      mkdirSync(path.dirname(foreignSkill), { recursive: true });
+      writeFileSync(foreignSkill, "---\nname: why\ndescription: foreign\n---\n");
+
+      const symlinkHow = path.join(dir, "symlink-how.md");
+      symlinkSync(path.resolve("skills/how/SKILL.md"), symlinkHow);
+
+      const host = createMockHost([], {
+        commands: [
+          ...DEFAULT_SKILL_COMMANDS,
+          { name: "skill:arena", source: "skill", path: path.resolve("skills/arena/SKILL.md") },
+          { name: "skill:how", source: "skill", path: symlinkHow },
+          { name: "skill:poteto-help", source: "skill", path: path.resolve("skills/poteto-help/SKILL.md") },
+          {
+            name: "skill:principle-simplicity",
+            source: "skill",
+            path: path.resolve("skills/principle-simplicity/SKILL.md"),
+          },
+          { name: "skill:reflect", source: "skill", path: path.resolve("skills/reflect/SKILL.md") },
+          { name: "reflect", source: "extension" },
+          { name: "skill:bro", source: "skill", path: path.resolve("skills/bro/SKILL.md") },
+          { name: "bro", source: "prompt" },
+          { name: "skill:why", source: "skill", path: foreignSkill },
+        ],
+      });
+      pstackExtension(host.api);
+      const ctx = host.makeCtx({ hasUI: true });
+
+      expect(await host.emit("input", { text: "/arena compare approaches" }, ctx)).toEqual({
+        text: "/skill:arena compare approaches",
+      });
+      expect(await host.emit("input", { text: "/how does auth work" }, ctx)).toEqual({
+        text: "/skill:how does auth work",
+      });
+      expect(await host.emit("input", { text: "  /poteto-help  " }, ctx)).toEqual({
+        text: "/skill:poteto-help",
+      });
+      expect(await host.emit("input", { text: "/skill:arena already qualified" }, ctx)).toBeUndefined();
+      expect(await host.emit("input", { text: "/principle-simplicity" }, ctx)).toBeUndefined();
+      expect(await host.emit("input", { text: "/reflect on this" }, ctx)).toBeUndefined();
+      expect(await host.emit("input", { text: "/bro explain again" }, ctx)).toBeUndefined();
+      expect(await host.emit("input", { text: "/why did this fail" }, ctx)).toBeUndefined();
+      expect(await host.emit("input", { text: "/arena/subpath" }, ctx)).toBeUndefined();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
