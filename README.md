@@ -103,12 +103,11 @@ Use `/poteto-mode sticky` to keep the workflow on every later turn, or
 and `/poteto-mode off` to stop it. `/poteto-mode status` shows the current state,
 and `omp --poteto-mode` starts a session with sticky mode enabled.
 `/skill:poteto-mode` remains omp's native one-shot skill command and does not
-enable sticky mode. Interactive sessions also rewrite bare workflow commands to
-`/skill:<name>` when no non-skill command collides with that name, while
-`/skill:<name>` works in interactive and RPC sessions, and in print mode on omp 19.4+.
+enable sticky mode. `/skill:<name>` works in interactive and RPC sessions, and
+in print mode on omp 19.4+.
 
-The `--poteto-mode` startup flag and bare workflow shorthand are
-[unreleased](CHANGELOG.md#unreleased). Published releases do not include them yet.
+The `--poteto-mode` startup flag is
+[unreleased](CHANGELOG.md#unreleased). Published releases do not include it yet.
 
 Other entry points:
 
@@ -133,9 +132,8 @@ default empty allowlist loads them all.
   deletes bad comments with `edit` and inspects git history with `bash`, and
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
-  `/poteto-mode sticky [task]`, `/poteto-mode off`, `--poteto-mode`, and
-  zero-collision bare workflow shorthand. Sticky adds a system-prompt pointer
-  to the skill URL; off stops the pointer.
+  `/poteto-mode sticky [task]`, `/poteto-mode off`, and `--poteto-mode`. Sticky
+  adds a system-prompt pointer to the skill URL; off stops the pointer.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
 branching, or navigating the session tree restores sticky state from that
@@ -153,7 +151,7 @@ stays off until you run `/poteto-mode sticky` again. One-shot
 | `set_tasks` | `todo` |
 | per-call `role` | per-call `model` when `task.perCallModel` is on |
 | pi-herdr role pack | omp's conventional `agents/` discovery |
-| `/poteto-mode` extension command | `/poteto-mode <task>` one-shot, `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status`, `--poteto-mode`, plus interactive bare shorthand |
+| `/poteto-mode` extension command | `/poteto-mode <task>` one-shot, `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status`, `--poteto-mode` |
 | `/skill:poteto-mode` | omp native one-shot; does not enable sticky |
 
 Every bundled skill is registered. All but `setup-pstack` are hidden from the

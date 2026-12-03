@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e9993bdd92a7ef03b4f523c245b3177600256dd336c4a98683dfa4856af06eb8"
+      "sha256": "d474c6a992ad97ace1fac511edcb91a3dcfad3bc4e75e272a8a8f6a05ad5cc4a"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "1ad94dda03ca59880c4be815e8ca2d0ba7203337c662e801e8f3567d8ccad075"
+      "sha256": "7eb71a3abe99b02a8e2dcc85d4bbec2d81d00d36bac8d6f54b2cf5e0a9b343a1"
     },
     {
       "path": "extensions/pstack/interaction.ts",
@@ -157,7 +157,7 @@
     },
     {
       "path": "skills/poteto-help/SKILL.md",
-      "sha256": "cfd75473fd9368335de57278f38b1d652fc110c87747df3b26f10cdd81e571f0"
+      "sha256": "348a28c338f9047e15be3afc4d27fd7b2f0139ddcb20de109bd4fb281e644e45"
     },
     {
       "path": "skills/poteto-help/references/prompting.md",
