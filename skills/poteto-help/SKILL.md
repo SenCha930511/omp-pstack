@@ -51,29 +51,30 @@ The skills use the Agent Skills format, and every workflow skill delegates throu
 
 `/poteto-mode <task>` matches the task to a playbook, copies the playbook's steps into the todo list, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't list skills, because a hand-written sequence tends to drop or reorder steps the playbook would keep. Read [`references/prompting.md`](references/prompting.md) before you help word one.
 
-`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, and `/poteto-mode off` stops it. Saying "new task" makes the mode match a fresh playbook without ending the session. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, and `/poteto-mode off` stops it. Starting `omp --poteto-mode` enables sticky mode at session startup. Saying "new task" makes the mode match a fresh playbook without ending the session. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
 
 ```text
+omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode <task>          one-shot
 /poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)
 /poteto-mode off             stop sticky mode
 /poteto-mode status          show sticky state
 ```
 
-`/poteto-mode` uses `poteto-agent` for code-writing delegates, `reviewer` for independent review, `scout` for read-only investigation, and `comment-sicko` for the comment pass. To get the same style from a subagent of your own, spawn it with `agent: "poteto-agent"`.
+`/poteto-mode` uses `poteto-agent` for code-writing delegates, `reviewer` for independent diff review, `scout` for read-only investigation, and `comment-sicko` for the comment pass. To get the same style from a subagent of your own, spawn it with `agent: "poteto-agent"`.
 
 ## Pick a skill
 
 The default answer is `/poteto-mode`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt.
 
-Every bundled skill is registered. `/skill:<name>` works unless `skills.includeSkills` excludes it, or `skills.ignoredSkills` / `disabledExtensions` removes it.
+Every bundled skill is registered. `/skill:<name>` works unless `skills.includeSkills` excludes it, or `skills.ignoredSkills` / `disabledExtensions` removes it. `/skill:<name>` is the form for interactive and RPC sessions, and for print mode on omp 19.4+.
 
 | The user wants to | Skill |
 |---|---|
 | Do any non-trivial task with rigor | [`/poteto-mode`](../poteto-mode/SKILL.md) |
 | Check that the agent understood their goal and the problem before it starts | [`in-your-own-words`](../in-your-own-words/SKILL.md) |
 | Get a prompt rewritten deeper, not bigger, before sending it: what a top professional would add, their raw material and methods, and an outside check. It returns the prompt and doesn't do the task | [`sharpen`](../sharpen/SKILL.md) |
-| Learn the expert words for what they're building, with sources checked, and get the description rewritten with them | [`reframe`](../reframe/SKILL.md) |
+| Teach them the expert words for what they're building, borrow from neighboring fields, and rewrite their description with them | [`reframe`](../reframe/SKILL.md) |
 | Know how code works now, or where new code should live | [`how`](../how/SKILL.md) |
 | Know why code is shaped this way, or where a number came from | [`why`](../why/SKILL.md) |
 | Understand a change or subsystem, explained plainly | [`teach`](../teach/SKILL.md) |
@@ -95,7 +96,7 @@ Every bundled skill is registered. `/skill:<name>` works unless `skills.includeS
 | Bring a verification skill and its feature map back in line with the app | [`maintain-verification-skill`](../maintain-verification-skill/SKILL.md) |
 | Formally verify a race, invariant, or other property that tests rarely reach | [`create-formal-verification-skill`](../create-formal-verification-skill/SKILL.md) |
 | Bring a formal verification back in line after the code it covers changed, and learn whether a failure is drift or a bug | [`maintain-formal-verification-skill`](../maintain-formal-verification-skill/SKILL.md) |
-| Show a PM or designer what the user sees as a chart checked by a TLA+ model, with the shortest path to each state that breaks a rule | [`statechart`](../statechart/SKILL.md) |
+| Draw a chart checked by a TLA+ model (with shortest bug paths) or a Lean 4 proof (lemma graph, gaps, custom axioms) | [`statechart`](../statechart/SKILL.md) |
 | Vet a performance number before reporting or acting on it | [`benchmark-checklist`](../benchmark-checklist/SKILL.md) |
 | Run a large or cross-cutting change, or one to review after stepping away | [`figure-it-out`](../figure-it-out/SKILL.md) |
 | Keep a decision log during a run, and review it afterward | [`show-me-your-work`](../show-me-your-work/SKILL.md) |
@@ -157,8 +158,6 @@ For a run that drifts, [`references/prompting.md`](references/prompting.md) has 
 - [`reflect`](../reflect/SKILL.md) after a session turns its lessons into skill edits the user approves.
 - `/poteto-mode write a skill for <workflow>` runs the authoring playbook. The eval playbook tests a skill change blind.
 - Fix a misbehaving skill in its own PR, not inside the feature work where it went wrong.
-
-
 
 ## Reply
 

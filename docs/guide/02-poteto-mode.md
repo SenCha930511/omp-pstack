@@ -27,16 +27,19 @@ flowchart TD
 
 The diagram shows the common routes. The playbook set also covers hillclimbing a metric, diagnosing runtime symptoms and captured traces, prototypes, visual parity, authoring and evaluating skills, autonomous runs, opening a PR, babysitting a PR or stack to merge-ready, shipping a verified stack, running a PR queue or a stack on autopilot, session pickup, pausing safely, multi-phase plans, and worktree cleanup. [The skill index](../skills.md) lists all of them.
 
-## The four commands
+## Commands
+
+The `--poteto-mode` startup flag is [unreleased](../../CHANGELOG.md#unreleased). Published releases do not include it yet.
 
 ```text
+omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode <task>          one-shot
 /poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)
 /poteto-mode off             stop sticky mode
 /poteto-mode status          show sticky state
 ```
 
-The plugin's extension registers `/poteto-mode`. Sticky mode adds a system-prompt pointer to the skill URL, and omp rebuilds the system prompt every turn, so compaction cannot drop it while `/skill:poteto-mode` stays one-shot.
+The plugin's extension registers `/poteto-mode` and the `--poteto-mode` startup flag. Sticky mode adds a system-prompt pointer to the skill URL, and omp rebuilds the system prompt every turn, so compaction cannot drop it while `/skill:poteto-mode` stays one-shot. `/skill:<name>` is the form for interactive and RPC sessions, and for print mode on omp 19.4+.
 
 `/poteto-mode <task>` is one-shot. It loads the full skill for that message and fades as the chat moves on. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends. `/poteto-mode sticky <task>` turns sticky on and runs `<task>` right away. `/poteto-mode off` stops it, and `/poteto-mode status` reports whether sticky is enabled.
 

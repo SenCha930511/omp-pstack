@@ -841,7 +841,7 @@
       "blob": "bf64d5de06efce56152c4a6030a084213c69b228",
       "mode": "100644",
       "rule": "local",
-      "reason": "Reads omp session files and history:// instead of Cursor agent-transcripts and notes the example is illustration only.",
+      "reason": "Reads omp session files and history:// instead of Cursor agent-transcripts, routes cross-model trail audit to scout or task because omp's reviewer is diff-review specialized, and notes the example is illustration only.",
       "tests": [
         "tests/skills.test.mjs"
       ]

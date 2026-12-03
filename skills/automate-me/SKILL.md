@@ -28,9 +28,9 @@ Update mode changes the rest of the flow:
 
 ### 1. Mine their history
 
-Locate prior sessions for the current working directory with the `eval` tool's built-in `archive` prelude (`archive.search`, `archive.sessions`, `archive.transcript`) before fanning out. Read only the paths it returns. Never glob the host's global session directory, because that crosses project boundaries and may read unrelated private chats.
+Locate prior sessions for the current working directory with the `eval` tool's built-in `archive` prelude (`archive.search`, `archive.sessions`, `archive.grep`) before fanning out, and read matched transcripts via `archive.transcript`. Never glob the host's global session directory, because that crosses project boundaries and may read unrelated private chats.
 
-Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's `thinking` level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
+Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent queries sessions for the active workspace via `archive`, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)
@@ -101,9 +101,3 @@ Run a description-optimization loop only if the skill's trigger accuracy turns o
 
 - User wants a task-specific skill (not working conventions): the Agent Skills standard alone, no mining required.
 - User wants to capture one narrow workflow (e.g. "how I write commit messages"): that's a regular skill, not a mode skill.
-
-## Reference files
-
-- The **poteto-mode** skill: example of the output shape.
-- The **unslop** skill: prose discipline for every line.
-- the Agent Skills standard: skill authoring process and writing guidelines.

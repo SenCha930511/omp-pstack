@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Poteto Mode
+
+- Added `--poteto-mode` startup enablement and native skill-prompt rendering.
+- Updated omp delegation guidance for recursion, model grants, worktree isolation, and archive history.
+
+### Packaging
+
+- Excluded dependency directories from bundled skills and upstream file checks.
+
 ## 0.3.11 - 2026-12-03
 
 ### Poteto Mode

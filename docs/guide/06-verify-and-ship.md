@@ -116,7 +116,7 @@ A counterexample in model terms convinces you. The PM or designer who owns the b
 /skill:statechart what the user sees when they edit a note offline
 ```
 
-[`statechart`](../../skills/statechart/SKILL.md) checks a TLA+ model of a system that moves between states, then draws a Mermaid statechart of what the user sees, so the picture and the checked model cannot drift apart. The reader's rules ("you never see Synced while you're offline") become invariants. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. When the model describes code, the agent replays each bug path against the real code, so a modeling error does not reach the reader as a bug.
+[`statechart`](../../skills/statechart/SKILL.md) checks either a TLA+ model (with TLC) or a Lean 4 proof, then draws a Mermaid diagram in the reader's words so the picture and checked model cannot drift apart. In TLA+ mode, the reader's rules ("you never see Synced while you're offline") become invariants, the chart marks each breaking state, and the report gives the shortest path to it (replayed against real code when the model describes code). In Lean 4 mode, it emits plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms.
 
 ## Open the PR
 

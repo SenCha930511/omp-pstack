@@ -68,6 +68,8 @@ function createMockHost(
     omitSendMessage?: boolean;
     omitGetCommands?: boolean;
     commands?: SlashCommand[];
+    flags?: Record<string, boolean | string>;
+    buildSkillPromptMessage?: ExtensionAPI["pi"]["buildSkillPromptMessage"];
     skills?: Skill[];
     body?: string;
     loadError?: Error;
@@ -78,6 +80,8 @@ function createMockHost(
   const statusCalls: Array<{ key: string; value: string | undefined }> = [];
   const notifications: Array<{ message: string; type?: string }> = [];
   const commands = new Map<string, Command>();
+  const registeredFlags = new Map<string, { description?: string; type: "boolean" | "string"; default?: boolean | string }>();
+  const flagValues = { ...options.flags };
   const sent: Array<{ content: string | unknown[]; options?: unknown }> = [];
   const sentCustom: Array<{ message: Record<string, unknown>; options?: unknown }> = [];
   const loaded: Skill[] = [];
@@ -100,6 +104,15 @@ function createMockHost(
     registerCommand(name: string, commandOptions: Command) {
       commands.set(name, commandOptions);
     },
+    registerFlag(name: string, flagOptions: { description?: string; type: "boolean" | "string"; default?: boolean | string }) {
+      registeredFlags.set(name, flagOptions);
+      if (!(name in flagValues) && flagOptions.default !== undefined) {
+        flagValues[name] = flagOptions.default;
+      }
+    },
+    getFlag(name: string) {
+      return flagValues[name];
+    },
     async sendUserMessage(content: string | unknown[], sendOptions?: unknown) {
       if (sendError) throw sendError;
       sent.push({ content, options: sendOptions });
@@ -112,6 +125,7 @@ function createMockHost(
         return body;
       },
       getSkillSlashCommandName: (skill: Pick<Skill, "name">) => `skill:${skill.name}`,
+      buildSkillPromptMessage: options.buildSkillPromptMessage,
     },
   };
 
@@ -163,6 +177,7 @@ function createMockHost(
     statusCalls,
     notifications,
     commands,
+    registeredFlags,
     sent,
     sentCustom,
     loaded,
@@ -770,9 +785,10 @@ describe("pstackExtension", () => {
       agent: { kind: "sub", id: "0-poteto-agent", name: "poteto-agent", depth: 1 },
     });
 
+    const image: ImageAttachment = { type: "image", data: "abc", mimeType: "image/png" };
     await host.emit("session_start", {}, subCtx);
     expect(host.statusCalls).toEqual([]);
-    expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, subCtx)).toBeUndefined();
+    expect(await host.emit("input", { text: "/poteto-mode fix the bug", images: [image] }, subCtx)).toBeUndefined();
     expect(await host.emit("before_agent_start", { reason: "prompt", systemPrompt: ["BASE"] }, subCtx)).toBeUndefined();
     await host.runCommand("poteto-mode", "sticky", subCtx);
     expect(host.appended).toEqual([]);
@@ -804,5 +820,119 @@ describe("pstackExtension", () => {
 
     expect(host.appended).toEqual([]);
     expect(host.notifications.at(-1)?.message).toBe("Task was not sent: aborted");
+  });
+
+  test("--poteto-mode flag enables sticky mode on fresh session_start without overriding explicit history", async () => {
+    const host = createMockHost([], { flags: { "poteto-mode": true } });
+    pstackExtension(host.api);
+    expect(host.registeredFlags.get("poteto-mode")).toEqual({
+      description: "Enable Poteto Mode sticky for the session on startup.",
+      type: "boolean",
+      default: false,
+    });
+
+    const freshCtx = host.makeCtx({ hasUI: true });
+    await host.emit("session_start", {}, freshCtx);
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
+    expect(host.appended).toEqual([{ customType: "pstack-mode", data: { enabled: true } }]);
+
+    await host.emit("session_start", {}, host.makeCtx({ hasUI: true, entries: ENABLED }));
+    expect(host.appended).toHaveLength(1);
+
+    const disabledCtx = host.makeCtx({ hasUI: true, entries: DISABLED });
+    await host.emit("session_start", {}, disabledCtx);
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    await host.emit("session_start", {}, host.makeCtx({ hasUI: true, entries: [RESET] }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    const subHost = createMockHost([], { flags: { "poteto-mode": true } });
+    pstackExtension(subHost.api);
+    await subHost.emit(
+      "session_start",
+      {},
+      subHost.makeCtx({ hasUI: false, agent: { kind: "sub", id: "0-task", name: "task", depth: 1 } }),
+    );
+    expect(subHost.appended).toEqual([]);
+
+    const missingHost = createMockHost([], { flags: { "poteto-mode": true }, skills: [] });
+    pstackExtension(missingHost.api);
+    await missingHost.emit("session_start", {}, missingHost.makeCtx({ hasUI: true }));
+    expect(missingHost.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
+    expect(missingHost.notifications.at(-1)?.type).toBe("error");
+    expect(missingHost.appended).toEqual([]);
+    expect(missingHost.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+
+    await host.emit("session_clear", {}, host.makeCtx({ hasUI: true }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+    await host.emit("session_switch", {}, host.makeCtx({ hasUI: true }));
+    expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: undefined });
+  });
+
+  test("one-shot delegates skill prompt rendering to pi.buildSkillPromptMessage when available", async () => {
+    const calls: Array<{ skill: Pick<Skill, "name" | "filePath" | "baseDir">; args: string }> = [];
+    const customRenderer: ExtensionAPI["pi"]["buildSkillPromptMessage"] = async (skill, input) => {
+      calls.push({ skill, args: input.args });
+      return {
+        message: `[SDK RENDERED:${skill.name}] ${input.args}`,
+        details: {
+          name: skill.name,
+          path: skill.filePath,
+          args: input.args,
+          lineCount: 42,
+        },
+      };
+    };
+    const host = createMockHost([], { commands: [], buildSkillPromptMessage: customRenderer });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    await host.runCommand("poteto-mode", "ship it", ctx);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.args).toBe("ship it");
+    expect(calls[0]?.skill).toMatchObject({ name: "poteto-mode", filePath: SKILL_FILE, baseDir: SKILL_DIR });
+    expect(host.loaded).toEqual([]);
+    expect(host.sentCustom).toHaveLength(1);
+    expect(host.sentCustom[0]?.message).toMatchObject({
+      customType: SKILL_PROMPT_MESSAGE_TYPE,
+      content: "[SDK RENDERED:poteto-mode] ship it",
+      details: { name: "poteto-mode", path: SKILL_FILE, args: "ship it", lineCount: 42 },
+    });
+
+    const failingRenderer: ExtensionAPI["pi"]["buildSkillPromptMessage"] = async () => {
+      throw new Error("boom");
+    };
+    const failingHost = createMockHost([], { commands: [], buildSkillPromptMessage: failingRenderer });
+    pstackExtension(failingHost.api);
+    const failCtx = failingHost.makeCtx({ hasUI: true });
+    await failingHost.runCommand("poteto-mode", "ship it", failCtx);
+    expect(failingHost.sentCustom).toEqual([]);
+    expect(failingHost.sent).toEqual([]);
+    expect(failingHost.notifications.at(-1)).toEqual({
+      message: "Task was not sent: boom",
+      type: "error",
+    });
+  });
+
+  test("leaves bare workflow commands as plain prompts", async () => {
+    const host = createMockHost([], {
+      skills: [makeSkill(), makeSkill({ name: "arena" }), makeSkill({ name: "omp-pstack/how" })],
+      commands: [
+        ...DEFAULT_SKILL_COMMANDS,
+        { name: "skill:arena", source: "skill" },
+        { name: "skill:omp-pstack/how", source: "skill" },
+      ],
+    });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    expect(await dispatchLikeHost(host, "/arena compare approaches", ctx)).toEqual({
+      kind: "prompt",
+      text: "/arena compare approaches",
+    });
+    expect(await dispatchLikeHost(host, "/how does auth work", ctx)).toEqual({
+      kind: "prompt",
+      text: "/how does auth work",
+    });
   });
 });
