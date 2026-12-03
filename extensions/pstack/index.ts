@@ -7,7 +7,7 @@ const SKILL_PROMPT_TYPE = "skill-prompt";
 const PACKAGE_NAME = "omp-pstack";
 const MODE_MARKER = "[PSTACK POTETO MODE]";
 const STATUS_TEXT = "pstack: poteto mode";
-const PLUGIN_PROVIDERS = new Set(["claude-plugins", "omp-plugins", "agent-plugins"]);
+
 const USAGE = [
   "/poteto-mode <task>          one-shot",
   "/poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)",
@@ -50,14 +50,21 @@ function parsePotetoCommand(rawArgs: string): ParsedCommand {
   return { kind: "one-shot", task: trimmed };
 }
 
-function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
-  const candidates = pi.pi
-    .getActiveSkills()
-    .filter((skill) => skill.name === SKILL_NAME || skill.name.endsWith(`/${SKILL_NAME}`));
+function isPotetoSkillName(name: string): boolean {
   return (
-    candidates.find((skill) => skill._source?.pluginName === PACKAGE_NAME) ??
-    candidates.find((skill) => PLUGIN_PROVIDERS.has(skill._source?.provider ?? "")) ??
-    candidates.find((skill) => skill.name === SKILL_NAME)
+    name === SKILL_NAME ||
+    name === `${PACKAGE_NAME}/${SKILL_NAME}` ||
+    name.startsWith(`${PACKAGE_NAME}/${SKILL_NAME}~`) ||
+    name.endsWith(`/${SKILL_NAME}`)
+  );
+}
+
+function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
+  const candidates = pi.pi.getActiveSkills().filter((skill) => isPotetoSkillName(skill.name));
+  return (
+    candidates.find((skill) => skill.name === `${PACKAGE_NAME}/${SKILL_NAME}`) ??
+    candidates.find((skill) => skill.name.startsWith(`${PACKAGE_NAME}/${SKILL_NAME}~`)) ??
+    candidates.find((skill) => skill._source?.pluginName === PACKAGE_NAME)
   );
 }
 

@@ -675,6 +675,47 @@ describe("pstackExtension", () => {
     expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("omp-pstack/poteto-mode");
   });
 
+  test("uses a numeric collision alias for the plugin copy", async () => {
+    const host = createMockHost([], {
+      skills: [makeSkill({ name: "omp-pstack/poteto-mode~2" })],
+      commands: [{ name: "skill:omp-pstack/poteto-mode~2", source: "skill" }],
+    });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, ctx)).toEqual({
+      text: "/skill:omp-pstack/poteto-mode~2 fix the bug",
+    });
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+    expect(host.sentCustom[0]?.message.content as string).toContain(
+      "[Skill URL: skill://omp-pstack/poteto-mode~2]",
+    );
+  });
+
+  test("does not load another plugin's poteto-mode", async () => {
+    const foreign = makeSkill({
+      name: "other-plugin/poteto-mode",
+      _source: {
+        provider: "claude-plugins",
+        providerName: "Claude Code Marketplace",
+        path: "/tmp/other-plugin/poteto-mode/SKILL.md",
+        level: "user",
+        pluginName: "other-plugin",
+      },
+    });
+    const host = createMockHost([], {
+      skills: [foreign],
+      commands: [{ name: "skill:other-plugin/poteto-mode", source: "skill" }],
+    });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, ctx)).toBeUndefined();
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+    expect(host.sentCustom).toEqual([]);
+    expect(host.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
+  });
+
   test("prefers the plugin copy over a bare user copy", async () => {
     const userCopy = makeSkill({
       name: "poteto-mode",
