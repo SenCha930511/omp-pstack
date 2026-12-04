@@ -145,7 +145,7 @@ export async function verifyInstall({
 
     const potetoAgent = observed.agents.find((agent) => agent.name === "poteto-agent");
     assert.ok(potetoAgent, "discovery missed poteto-agent");
-    assert.equal(potetoAgent.spawns, "*", 'poteto-agent must declare spawns: "*"');
+    assert.equal(potetoAgent.spawns, null, "poteto-agent must not declare spawns");
     assert.deepEqual(potetoAgent.autoloadSkills, ["poteto-mode"], 'poteto-agent must autoload "poteto-mode"');
 
     const commentSicko = observed.agents.find((agent) => agent.name === "comment-sicko");

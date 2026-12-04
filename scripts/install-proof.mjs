@@ -12,7 +12,6 @@ export const PROOF_COMMAND = "npm run proof:install";
 export const PACKAGE_NAME = "omp-pstack";
 export const EXTRA_INPUTS = [
   "extensions/pstack/index.ts",
-  "extensions/pstack/interaction.ts",
   "scripts/command-probe.mjs",
   "scripts/install-proof.mjs",
   "scripts/omp-command.mjs",

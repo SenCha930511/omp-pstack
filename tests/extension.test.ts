@@ -9,7 +9,6 @@ import {
   type SkillPromptDetails,
 } from "@oh-my-pi/pi-coding-agent";
 import pstackExtension from "../extensions/pstack/index.ts";
-import { preferredAskTool } from "../extensions/pstack/interaction.ts";
 
 type EventHandler = (event: unknown, ctx: unknown) => unknown;
 type Entry = {
@@ -215,7 +214,7 @@ async function dispatchLikeHost(
   text: string,
   ctx: unknown,
   images?: ImageAttachment[],
-): Promise<{ kind: "command" | "skill" | "handled" | "prompt"; text: string }> {
+): Promise<{ kind: "command" | "skill" | "bash" | "python" | "handled" | "prompt"; text: string }> {
   const input = await host.emit("input", { text, ...(images ? { images } : {}), source: "interactive" }, ctx);
   if (input && typeof input === "object" && "handled" in input && (input as { handled?: boolean }).handled) {
     return { kind: "handled", text };
@@ -227,17 +226,10 @@ async function dispatchLikeHost(
     await host.runCommand(commandName, routed.slice(commandName.length + 1).trim(), ctx);
     return { kind: "command", text: routed };
   }
+  if (routed.startsWith("!")) return { kind: "bash", text: routed };
+  if (/^\$(?:\s|$)/.test(routed)) return { kind: "python", text: routed };
   return { kind: "prompt", text: routed };
 }
-
-describe("interaction", () => {
-  test("preferredAskTool detects active ask tool", () => {
-    expect(preferredAskTool({ getActiveTools: () => ["read", "ask"] })).toBe("ask");
-    expect(preferredAskTool({ getActiveTools: () => ["read", "bash"] })).toBeUndefined();
-    expect(preferredAskTool({ getActiveTools: () => ["read", "ask", "bash"] })).toBe("ask");
-    expect(preferredAskTool({})).toBeUndefined();
-  });
-});
 
 test("playbook cross-references name their target file", () => {
   const playbooks = readdirSync(path.join("skills/poteto-mode/playbooks"))
@@ -451,28 +443,10 @@ describe("pstackExtension", () => {
     expect(prompt?.[1]).toContain("realpath skill://poteto-mode");
     expect(prompt?.[1]).toContain("the conversation was compacted");
     expect(prompt?.[1]).toContain("omp-pstack/<name>");
-    expect(prompt?.[1]).toContain("When you need user input, use the ask tool.");
+    expect(prompt?.[1]).not.toContain("When you need user input");
     expect(prompt?.[1]).not.toContain(SKILL_FILE);
     expect((result as { message?: unknown }).message).toBeUndefined();
     expect(host.rendered).toEqual([]);
-  });
-
-  test("before_agent_start includes the ask hint only when the ask tool is available", async () => {
-    const noUiHost = createMockHost(["read", "ask"]);
-    pstackExtension(noUiHost.api);
-    const noUiCtx = noUiHost.makeCtx({ hasUI: false, entries: ENABLED });
-    await noUiHost.emit("session_start", {}, noUiCtx);
-    expect(systemPromptOf(await noUiHost.emit("before_agent_start", { systemPrompt: ["BASE"] }, noUiCtx))?.[1]).toContain(
-      "When you need user input",
-    );
-
-    const noAskHost = createMockHost(["read"]);
-    pstackExtension(noAskHost.api);
-    const noAskCtx = noAskHost.makeCtx({ hasUI: true, entries: ENABLED });
-    await noAskHost.emit("session_start", {}, noAskCtx);
-    expect(systemPromptOf(await noAskHost.emit("before_agent_start", { systemPrompt: ["BASE"] }, noAskCtx))?.[1]).not.toContain(
-      "When you need user input",
-    );
   });
 
   test("before_agent_start skips a prompt that already carries the marker", async () => {
@@ -659,47 +633,82 @@ describe("pstackExtension", () => {
     expect(command?.getArgumentCompletions?.("s")?.map((item) => item.value)).toEqual(["sticky", "stop", "status"]);
   });
 
-  test("sticky <task> and on <task> enable sticky mode and send without reparsing", async () => {
+  test("sticky <task> and on <task> enable sticky mode and send the plain task through the command handler", async () => {
     const host = createMockHost();
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
 
-    expect(await host.emit("input", { text: "/poteto-mode sticky fix the bug" }, ctx)).toEqual({ handled: true });
+    expect(await dispatchLikeHost(host, "/poteto-mode sticky fix the bug", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky fix the bug",
+    });
     expect(host.appended).toEqual([{ customType: "pstack-mode", data: { enabled: true } }]);
     expect(host.statusCalls.at(-1)).toEqual({ key: "pstack-mode", value: "pstack: poteto mode" });
     expect(host.notifications.at(-1)?.message).toBe("Poteto Mode sticky enabled for this session.");
     expect(host.sent).toEqual([{ content: "fix the bug", options: undefined }]);
 
-    expect(await host.emit("input", { text: "  /poteto-mode on next task" }, ctx)).toEqual({ handled: true });
+    expect(await dispatchLikeHost(host, "  /poteto-mode on next task", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode on next task",
+    });
     expect(host.appended).toHaveLength(1);
     expect(host.notifications.at(-1)?.message).toBe("Poteto Mode sticky is already enabled.");
     expect(host.sent.at(-1)).toEqual({ content: "next task", options: undefined });
   });
 
-  test("sticky task sends slash-prefixed text and images literally", async () => {
-    const host = createMockHost();
+  test("sticky input preserves attached images and keeps skill, bash, python, and command prefixes literal", async () => {
+    const host = createMockHost([], {
+      skills: [makeSkill(), makeSkill({ name: "arena" })],
+      commands: [...DEFAULT_SKILL_COMMANDS, { name: "skill:arena", source: "skill" }],
+    });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
     const image: ImageAttachment = { type: "image", data: "sticky", mimeType: "image/png" };
 
     expect(
-      await host.emit("input", { text: "/poteto-mode sticky /skill:arena keep this literal", images: [image] }, ctx),
-    ).toEqual({ handled: true });
+      await dispatchLikeHost(host, "/poteto-mode sticky /skill:arena keep this literal", ctx, [image]),
+    ).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky /skill:arena keep this literal",
+    });
+    expect(host.sent.at(-1)).toEqual({
+      content: [{ type: "text", text: "/skill:arena keep this literal" }, image],
+      options: undefined,
+    });
 
-    expect(host.sent).toHaveLength(1);
-    const parts = host.sent[0]?.content as Array<{ type: string; text?: string }>;
-    expect(parts).toHaveLength(2);
-    expect(parts[0]).toEqual({ type: "text", text: "/skill:arena keep this literal" });
-    expect(parts[1]).toEqual(image);
+    expect(await dispatchLikeHost(host, "/poteto-mode sticky !ls", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky !ls",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "!ls", options: undefined });
+
+    expect(await dispatchLikeHost(host, "/poteto-mode sticky $ print(1)", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky $ print(1)",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "$ print(1)", options: undefined });
+
+    expect(await dispatchLikeHost(host, "/poteto-mode sticky /poteto-mode off", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky /poteto-mode off",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "/poteto-mode off", options: undefined });
+    expect(
+      systemPromptOf(await host.emit("before_agent_start", { reason: "prompt", systemPrompt: ["BASE"] }, ctx)),
+    ).toBeDefined();
   });
 
-  test("sticky <task> with a missing skill stops input without sending", async () => {
+  test("sticky <task> with a missing skill stops without enabling sticky mode or sending", async () => {
     const host = createMockHost([], { skills: [] });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true });
 
-    expect(await host.emit("input", { text: "/poteto-mode sticky fix the bug" }, ctx)).toEqual({ handled: true });
+    expect(await dispatchLikeHost(host, "/poteto-mode sticky fix the bug", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode sticky fix the bug",
+    });
     expect(host.appended).toEqual([]);
+    expect(host.sent).toEqual([]);
     expect(host.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
   });
 
@@ -866,7 +875,7 @@ describe("pstackExtension", () => {
     expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("poteto-mode");
   });
 
-  test("prefers the plugin copy over a bare user copy", async () => {
+  test("prefers a bare user override over the displaced plugin copy", async () => {
     const userCopy = makeSkill({
       name: "poteto-mode",
       _source: {
@@ -892,23 +901,56 @@ describe("pstackExtension", () => {
 
     await host.runCommand("poteto-mode", "fix the bug", ctx);
 
-    expect(host.rendered[0]?.skill.name).toBe("omp-pstack/poteto-mode");
-    expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("omp-pstack/poteto-mode");
+    expect(host.rendered[0]?.skill.name).toBe("poteto-mode");
+    expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("poteto-mode");
   });
 
   test("does not double-expand poteto-mode when sticky is already active", async () => {
-    const host = createMockHost();
+    const host = createMockHost([], {
+      skills: [makeSkill(), makeSkill({ name: "arena" })],
+      commands: [...DEFAULT_SKILL_COMMANDS, { name: "skill:arena", source: "skill" }],
+    });
     pstackExtension(host.api);
     const ctx = host.makeCtx({ hasUI: true, entries: ENABLED });
     await host.emit("session_start", {}, ctx);
+    const image: ImageAttachment = { type: "image", data: "already-sticky", mimeType: "image/png" };
 
-    expect(await host.emit("input", { text: "/poteto-mode fix the bug" }, ctx)).toEqual({ handled: true });
-    expect(host.sent).toEqual([{ content: "fix the bug", options: undefined }]);
+    expect(await dispatchLikeHost(host, "/poteto-mode fix the bug", ctx, [image])).toEqual({
+      kind: "command",
+      text: "/poteto-mode fix the bug",
+    });
+    expect(host.sentCustom).toEqual([]);
+    expect(host.sent.at(-1)).toEqual({
+      content: [{ type: "text", text: "fix the bug" }, image],
+      options: undefined,
+    });
 
-    expect(await host.emit("input", { text: "/poteto-mode /skill:arena keep this literal" }, ctx)).toEqual({
-      handled: true,
+    expect(await dispatchLikeHost(host, "/poteto-mode /skill:arena keep this literal", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode /skill:arena keep this literal",
     });
     expect(host.sent.at(-1)).toEqual({ content: "/skill:arena keep this literal", options: undefined });
+
+    expect(await dispatchLikeHost(host, "/poteto-mode !ls", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode !ls",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "!ls", options: undefined });
+
+    expect(await dispatchLikeHost(host, "/poteto-mode $ print(1)", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode $ print(1)",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "$ print(1)", options: undefined });
+
+    expect(await dispatchLikeHost(host, "/poteto-mode /poteto-mode off", ctx)).toEqual({
+      kind: "command",
+      text: "/poteto-mode /poteto-mode off",
+    });
+    expect(host.sent.at(-1)).toEqual({ content: "/poteto-mode off", options: undefined });
+    expect(
+      systemPromptOf(await host.emit("before_agent_start", { reason: "prompt", systemPrompt: ["BASE"] }, ctx)),
+    ).toBeDefined();
 
     await host.runCommand("poteto-mode", "follow up", ctx);
     expect(host.sentCustom).toEqual([]);

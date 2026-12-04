@@ -20,7 +20,6 @@ const REQUIRED_FILES = [
   "agents/comment-sicko.md",
   "agents/poteto-agent.md",
   "extensions/pstack/index.ts",
-  "extensions/pstack/interaction.ts",
   "package.json",
   "skills/poteto-mode/SKILL.md",
 ];
@@ -158,7 +157,6 @@ try {
 
   const installed = path.join(install, "node_modules", PACKAGE_NAME);
   await access(path.join(installed, "extensions", "pstack", "index.ts"));
-  await access(path.join(installed, "extensions", "pstack", "interaction.ts"));
   await access(path.join(installed, "skills", "poteto-mode", "SKILL.md"));
   await access(path.join(installed, "agents", "poteto-agent.md"));
 

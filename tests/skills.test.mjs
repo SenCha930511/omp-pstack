@@ -152,9 +152,8 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
 
   const reflect = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
   assert.match(reflect, /\.omp\/skills\/<skill>\//);
-  assert.match(reflect, /<agent dir>\/skills\/<skill>\//);
-  assert.match(reflect, /~\/\.omp\/profiles\/<name>\/agent/);
-  assert.match(reflect, /omp plugin link <repo-path>/);
+  assert.match(reflect, /~\/\.omp\/agent\/skills\/<skill>\//);
+  assert.match(reflect, /~\/\.omp\/profiles\/<name>\/agent\/skills\/<skill>\//);
 
   const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
   assert.match(setup, /slow:\s*anthropic\/claude-opus-5\.5/);
@@ -180,33 +179,49 @@ test("setup writes reasoning levels and autonomous run uses only /loop", () => {
 
   const autonomous = readFileSync(join(skillsDir, "poteto-mode", "playbooks", "autonomous-run.md"), "utf8");
   assert.doesNotMatch(autonomous, /\/goal\b/);
+  assert.doesNotMatch(autonomous, /context compaction/);
   assert.match(autonomous, /\/loop/);
 
   const overnight = readFileSync(join(root, "docs", "guide", "07-overnight.md"), "utf8");
   assert.doesNotMatch(overnight, /\/goal\b/);
+  assert.doesNotMatch(overnight, /context compaction/);
+  assert.doesNotMatch(setup, /Re-read/);
+
+  const potetoMode = readFileSync(join(skillsDir, "poteto-mode", "SKILL.md"), "utf8");
+  assert.doesNotMatch(potetoMode, /only when the job is urgent/);
+
+  const swarm = readFileSync(join(skillsDir, "swarm", "SKILL.md"), "utf8");
+  assert.doesNotMatch(swarm, /serialize the writers/);
 });
 
 test("reflect edits a copied skill and no-comments keeps comment-sicko", () => {
   const reflect = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
-  assert.match(reflect, /realpath skill:\/\/<skill>/);
-  assert.match(reflect, /read-only/i);
-  assert.doesNotMatch(reflect, /do not read or copy the plugin install path/);
+  assert.match(reflect, /Never edit a skill inside omp's plugin install directory/);
+  assert.match(reflect, /Before approval, show its destination/);
+  assert.match(reflect, /After approval, copy the skill folder there and edit the copy/);
 
   const noComments = readFileSync(join(skillsDir, "no-comments", "SKILL.md"), "utf8");
   assert.match(noComments, /agent: "comment-sicko"/);
-  assert.match(noComments, /configured model/);
-  assert.doesNotMatch(noComments, /Pick the agent whose configured model fits the job/);
+  assert.match(noComments, /reasoning level/);
+  assert.match(noComments, /poteto-mode/);
+  assert.doesNotMatch(noComments, /Do not pick a different agent or model/);
 });
 
-test("formal verification skills use explicit /skill: invocations", () => {
+test("formal verification skills keep upstream trigger phrases and explicit /skill: body links", () => {
   for (const name of [
     "create-formal-verification-skill",
     "maintain-formal-verification-skill",
     "statechart",
   ]) {
     const text = readFileSync(join(skillsDir, name, "SKILL.md"), "utf8");
-    assert.match(text, new RegExp(`/skill:${name}\\b`));
+    assert.match(frontmatterOf(text), new RegExp(`/${name}\\b`));
+    assert.doesNotMatch(frontmatterOf(text), new RegExp(`/skill:${name}\\b`));
   }
+  const createFv = readFileSync(join(skillsDir, "create-formal-verification-skill", "SKILL.md"), "utf8");
+  assert.match(createFv, /\/skill:statechart\b/);
+  assert.match(createFv, /\/skill:maintain-formal-verification-skill\b/);
+  const maintainFv = readFileSync(join(skillsDir, "maintain-formal-verification-skill", "SKILL.md"), "utf8");
+  assert.match(maintainFv, /\/skill:create-formal-verification-skill\b/);
 });
 
 test("how and arena use scout, interrogate uses task", () => {
@@ -293,7 +308,7 @@ test("agents use only supported omp frontmatter fields", () => {
   }
 
   const poteto = readFileSync(join(agentsDir, "poteto-agent.md"), "utf8");
-  assert.match(poteto, /\r?\nspawns:\s*"\*"/);
+  assert.doesNotMatch(poteto, /\r?\nspawns:/);
   assert.match(frontmatterOf(poteto), /\r?\nautoloadSkills:\s*\r?\n\s*-\s*poteto-mode\b/);
   assert.match(poteto, /skill:\/\/omp-pstack\/poteto-mode~2/);
 

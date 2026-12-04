@@ -133,7 +133,7 @@ default empty allowlist loads them all.
   `setup-pstack` starts visible, then hides itself after it writes the routing.
 - `agents/poteto-agent.md` and `agents/comment-sicko.md`. omp discovers them
   from the plugin's `agents/` directory; no role pack is needed. `poteto-agent`
-  autoloads `poteto-mode` and can spawn its own subagents; `comment-sicko`
+  autoloads `poteto-mode` and cannot spawn its own subagents; `comment-sicko`
   deletes bad comments with `edit` and inspects git history with `bash`, and
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,

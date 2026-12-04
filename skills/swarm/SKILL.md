@@ -24,7 +24,7 @@ Open a todolist with one entry per phase before launching anything.
 
 ## Phase B: Fan out
 
-Spawn all N workers in one `task` batch with the step 3 model. Workers run locally in isolated contexts; do not assume cloud execution or background resume. Parallel writers need real file isolation: when `task.isolation.enabled` is on, pass `isolated: true`; otherwise create a per-worker git worktree and point each worker at it; if neither is possible, serialize the writers instead of running them in one checkout.
+Spawn all N workers in one `task` batch with the step 3 model. Workers run locally in isolated contexts; do not assume cloud execution or background resume. Parallel writers need real file isolation: when `task.isolation.enabled` is on, pass `isolated: true`; otherwise create a per-worker git worktree and point each worker at it.
 
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.

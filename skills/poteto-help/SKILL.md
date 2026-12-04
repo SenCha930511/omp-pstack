@@ -64,7 +64,7 @@ omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode status          show sticky state
 ```
 
-`/poteto-mode` uses `poteto-agent` for code-writing delegates, `reviewer` for independent diff review, `scout` for read-only investigation, and `comment-sicko` for the comment pass. To get the same style from a subagent of your own, spawn it with `agent: "poteto-agent"`.
+`/poteto-mode` already uses `poteto-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `agent: "poteto-agent"`.
 
 ## Pick a skill
 

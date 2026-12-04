@@ -220,7 +220,7 @@
       "blob": "fb8360ac759260d643a7e66bfb97d9ed2b7d07b4",
       "mode": "100644",
       "rule": "local",
-      "reason": "Ported to OMP skill paths and /skill: invocation.",
+      "reason": "Replaced Cursor rules and skills paths with OMP equivalents.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -816,7 +816,7 @@
       "blob": "e7bcc3aa18174a4103fdafdf947c8098cc0d8e16",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses omp .omp/skills and ~/.omp/agent/skills override roots instead of Cursor skill paths. Uses the active profile's agent directory and resolves the source through skill://.",
+      "reason": "Uses omp plugin install and .omp/skills / ~/.omp/agent/skills override roots instead of Cursor skill paths.",
       "tests": [
         "tests/skills.test.mjs"
       ]
