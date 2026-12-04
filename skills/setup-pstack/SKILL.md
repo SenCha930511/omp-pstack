@@ -21,7 +21,9 @@ Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `
 
 ### 3. Budget, map, and confirm
 
-Ask for a budget: `large` (highest thinking level the model supports), `medium` (one step lower), `small` (two steps lower). Show every pstack agent with its model and thinking level:
+Ask for a budget. Use this ladder, capped at `xhigh`: `large` = `xhigh`, `medium` = `high`, `small` = `medium`. If the user asks for `max`, treat it as `xhigh` for this mapping.
+
+Show every pstack agent with its model and thinking level. Write the pair as `model:level` in `task.agentModelOverrides`, such as `anthropic/claude-opus-5.5:xhigh`:
 
 - `poteto-agent` (implementation delegate)
 - `comment-sicko` (comment deletion and workaround reviewer)
@@ -29,15 +31,15 @@ Ask for a budget: `large` (highest thinking level the model supports), `medium` 
 - `scout` (read-only investigator)
 - `reviewer` (review specialist)
 
-To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"` plus the chosen models in `task.perCallModelAllow`. Without it, every seat uses the agent's configured model. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
+To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"` plus the chosen models in `task.perCallModelAllow`. When it is on, do not put `task`, `scout`, or any other panel agent in `task.agentModelOverrides`; a per-call model and an override on the same agent conflict. When it is off, you may map those agents. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
 
 ### 4. Validate
 
-Every model written must be in the detected set, including every model listed in `task.perCallModelAllow`. Those models must also be granted through a configured chat role (`modelRoles`) or an agent frontmatter `model`, and confirmed available with `/models`. If a chosen model is not available, stop and ask again.
+Every model written must be in the detected set. `task.perCallModelAllow` takes bare `provider/model-id` values without `:level`; those values must match the detected model IDs exactly. Every model must also be granted through a configured chat role (`modelRoles`) or an agent frontmatter `model`, and confirmed available with `/models`. If a chosen model is not available, stop and ask again.
 
 ### 5. Write the routing
 
-Write the agreed agent-to-model mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. Do not put an agent used by a panel in `task.agentModelOverrides`; a per-call `model` and an override conflict.
+Write the agreed mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. The values may include a `:level` suffix. Do not edit plugin agent frontmatter for this.
 
 When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `<agent dir>/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
 
@@ -46,6 +48,10 @@ modelRoles:
   slow: anthropic/claude-opus-5.5
   smol: openai/gpt-5.4-mini
 task:
+  agentModelOverrides:
+    poteto-agent: anthropic/claude-opus-5.5:xhigh
+    comment-sicko: openai/gpt-5.4-mini:medium
+    reviewer: anthropic/claude-sonnet-5.5:high
   perCallModel: "on"
   perCallModelAllow:
     - anthropic/claude-opus-5.5
@@ -54,9 +60,11 @@ task:
     enabled: true # when subagent isolation was approved
 ```
 
+With per-call selection off, `task` and `scout` may also appear in `agentModelOverrides`; omit them from that mapping when it is on.
+
 ### 6. Confirm
 
-Tell the user the routing applies to new subagent spawns and that re-running this skill updates it in place.
+Re-read `<agent dir>/config.yml` and confirm every `model:level` value and every bare `perCallModelAllow` value, then tell the user the routing applies to new subagent spawns and that re-running this skill updates it in place.
 
 ### 7. Hide this skill after setup
 

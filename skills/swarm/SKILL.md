@@ -19,12 +19,12 @@ Open a todolist with one entry per phase before launching anything.
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick the worker model from the configured panel models: when `task.perCallModel` is on and `task` has no `task.agentModelOverrides` entry, use a model listed in `task.perCallModelAllow` and pass it as the per-call `model`; otherwise use the `task` agent's configured model (unconfigured agents run on the parent model). If a model is rejected as unsupported, fall back to the configured value and say so. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
+3. Pick the worker model from the configured panel models. When `task.perCallModel` is on, use a model listed in `task.perCallModelAllow` and pass it as the per-call `model`; when it is off, omit `model`, so every worker uses the `task` agent's configured model (unconfigured agents run on the parent model) and there is no model race. If OMP rejects a model as unsupported, stop and report it; do not substitute another. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out
 
-Spawn all N workers in one `task` batch with the step 3 model, leaving `model` unset to use the agent's configured model or the parent. Workers run locally in isolated contexts; do not assume cloud execution or background resume.
+Spawn all N workers in one `task` batch with the step 3 model. Workers run locally in isolated contexts; do not assume cloud execution or background resume. Parallel writers need real file isolation: when `task.isolation.enabled` is on, pass `isolated: true`; otherwise create a per-worker git worktree and point each worker at it; if neither is possible, serialize the writers instead of running them in one checkout.
 
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.

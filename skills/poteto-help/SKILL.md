@@ -51,13 +51,16 @@ The skills use the Agent Skills format, and every workflow skill delegates throu
 
 `/poteto-mode <task>` matches the task to a playbook, copies the playbook's steps into the todo list, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't list skills, because a hand-written sequence tends to drop or reorder steps the playbook would keep. Read [`references/prompting.md`](references/prompting.md) before you help word one.
 
-`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, and `/poteto-mode off` stops it. Starting `omp --poteto-mode` enables sticky mode at session startup. Saying "new task" makes the mode match a fresh playbook without ending the session. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends, `/poteto-mode on` is its alias, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, and `/poteto-mode off` stops it, with `/poteto-mode disable` and `/poteto-mode stop` as aliases. Starting `omp --poteto-mode` enables sticky mode at session startup. Saying "new task" makes the mode match a fresh playbook without ending the session. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
 
 ```text
 omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode <task>          one-shot
 /poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)
+/poteto-mode on [task]       alias for sticky
 /poteto-mode off             stop sticky mode
+/poteto-mode disable         alias for off
+/poteto-mode stop            alias for off
 /poteto-mode status          show sticky state
 ```
 
@@ -84,11 +87,12 @@ Every bundled skill is registered. `/skill:<name>` works unless `skills.includeS
 | Know what a small diff could break outside itself | [`blast-radius`](../blast-radius/SKILL.md) |
 | Settle types and module shape before code that crosses a function boundary | [`architect`](../architect/SKILL.md) |
 | Get several attempts at one brief, merged into the best one | [`arena`](../arena/SKILL.md) |
-| Run parallel checks over slices, or race workers, in separate worktrees | [`swarm`](../swarm/SKILL.md) |
+| Run parallel checks over slices, or race workers; writers need real file isolation | [`swarm`](../swarm/SKILL.md) |
 | Have different models review a diff and try to break it | [`interrogate`](../interrogate/SKILL.md) |
 | Fix a bug test-first when a cheap local test exists | [`tdd`](../tdd/SKILL.md) |
 | Apply TypeScript rules to `.ts` or `.tsx` work | [`typescript-best-practices`](../typescript-best-practices/SKILL.md) |
 | Strip comments before review, using a reviewer that didn't write them | [`no-comments`](../no-comments/SKILL.md) |
+| Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | [`no-prose`](../no-prose/SKILL.md) |
 | Clean AI tells out of prose | [`unslop`](../unslop/SKILL.md) |
 | Write docs, an RFC, a README, a PR description, or a commit message to a standard | [`technical-writing`](../technical-writing/SKILL.md) |
 | Hear the last reply again in plain words | [`bro`](../bro/SKILL.md) |
@@ -115,6 +119,7 @@ Close calls:
 - **interrogate** reviews the diff. **blast-radius** looks for breakage outside the diff and proves the one fact that makes the change safe.
 - **recall** rebuilds context across recent chats. **ketchup** covers only this chat since the user's last message. Resuming one specific chat or branch is the Session pickup playbook.
 - **figure-it-out** designs one rigorous run. The Autonomous run playbook drives one task to a finish condition.
+- **correct** starts from recurring agent mistakes and encodes fixes. **no-prose** audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
 
 Not in pstack:
 

@@ -69,7 +69,7 @@ function entryFor(source, blob, mode, extra = {}) {
   };
 }
 
-function createRoot({ upstream, localFiles, entries, pin, pending, localOnly }) {
+function createRoot({ upstream, localFiles, entries, pin, pending, localOnly, excludedSkills }) {
   const root = makeTemp("omp-pstack-check-root-");
   fs.mkdirSync(path.join(root, ".github"), { recursive: true });
   fs.mkdirSync(path.join(root, "tests"), { recursive: true });
@@ -78,6 +78,13 @@ function createRoot({ upstream, localFiles, entries, pin, pending, localOnly }) 
     path.join(root, "package.json"),
     `${JSON.stringify({ scripts: { check: "node --test tests/skills.test.mjs" } }, null, 2)}\n`,
   );
+  const manifestExcludedSkills = [
+    ...new Set(
+      entries
+        .filter((entry) => entry.rule === "excluded")
+        .map((entry) => entry.source.replace(/^pstack\/skills\//, "").split("/")[0]),
+    ),
+  ];
   fs.writeFileSync(
     path.join(root, ".github", "upstream-sync.json"),
     `${JSON.stringify(
@@ -87,7 +94,7 @@ function createRoot({ upstream, localFiles, entries, pin, pending, localOnly }) 
           branch: "main",
           path: "pstack",
           lastSyncedSha: pin ?? upstream.sha,
-          excludedSkills: [],
+          excludedSkills: excludedSkills ?? manifestExcludedSkills,
           adaptedSkills: [],
         },
       },
@@ -221,6 +228,54 @@ test("rejects excluded files that exist and local files without entries", () => 
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((error) => error.includes("excluded entry must not have a local file")));
   assert.ok(result.errors.some((error) => error.includes("skills/orphan/SKILL.md: local file has no manifest entry")));
+});
+
+test("rejects excluded-list drift in either direction", () => {
+  const upstream = createUpstream({ "pstack/skills/excluded/SKILL.md": "excluded\n" });
+  const excludedEntry = entryFor(
+    "pstack/skills/excluded/SKILL.md",
+    gitBlobSha(Buffer.from("excluded\n")),
+    "100644",
+    { rule: "excluded", reason: "Not ported." },
+  );
+  const missingConfig = createRoot({ upstream, entries: [excludedEntry], excludedSkills: [] });
+  const missing = checkUpstream({ root: missingConfig });
+  assert.equal(missing.ok, false);
+  assert.ok(
+    missing.errors.some((error) =>
+      error.includes("excluded manifest entry: excluded is missing from cursor.excludedSkills"),
+    ),
+  );
+
+  const verbatimRoot = createRoot({
+    upstream,
+    localFiles: { "skills/excluded/SKILL.md": "excluded\n" },
+    entries: [verbatimEntry(upstream, "excluded/SKILL.md")],
+    excludedSkills: ["excluded"],
+  });
+  const verbatim = checkUpstream({ root: verbatimRoot });
+  assert.equal(verbatim.ok, false);
+  assert.ok(
+    verbatim.errors.some((error) =>
+      error.includes("cursor.excludedSkills: excluded has no excluded manifest entry"),
+    ),
+  );
+  assert.ok(
+    verbatim.errors.some((error) => error.includes("config excludes excluded but entry rule is verbatim")),
+  );
+});
+
+test("rejects localOnly entries that overlap a manifest entry", () => {
+  const upstream = createUpstream({ "pstack/skills/a/SKILL.md": "a\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/a/SKILL.md": "a\n" },
+    entries: [verbatimEntry(upstream, "a/SKILL.md")],
+    localOnly: [{ target: "skills/a/SKILL.md", reason: "Overlap fixture." }],
+  });
+  const result = checkUpstream({ root });
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes("localOnly entry also has a manifest entry")));
 });
 
 test("rejects duplicate sources and path escapes", () => {

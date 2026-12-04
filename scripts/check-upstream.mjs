@@ -18,6 +18,7 @@ import { findForbiddenReferences } from "./upstream-patterns.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
+const SAFE_SKILL_NAME = /^[a-z0-9][a-z0-9._-]*$/i;
 
 function isSafeRelative(relative) {
   if (!relative || relative.startsWith("/") || /^[A-Za-z]:/.test(relative) || relative.includes("\\")) {
@@ -359,6 +360,42 @@ export function checkUpstream({ root, cursorDir } = {}) {
     }
   }
 
+  const configExcluded = Array.isArray(config.cursor?.excludedSkills) ? config.cursor.excludedSkills : [];
+  for (const [index, skill] of configExcluded.entries()) {
+    if (typeof skill !== "string" || !SAFE_SKILL_NAME.test(skill)) {
+      errors.push(`cursor.excludedSkills[${index}]: invalid skill name: ${JSON.stringify(skill)}`);
+    }
+  }
+  const configExcludedSkills = new Set(configExcluded.filter((skill) => typeof skill === "string"));
+  const manifestExcludedSkills = new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.rule === "excluded" &&
+          typeof entry.source === "string" &&
+          entry.source.startsWith(UPSTREAM_SOURCE_PREFIX),
+      )
+      .map((entry) => entry.source.slice(UPSTREAM_SOURCE_PREFIX.length).split("/")[0])
+      .filter(Boolean),
+  );
+  for (const skill of configExcludedSkills) {
+    if (!manifestExcludedSkills.has(skill)) {
+      errors.push(`cursor.excludedSkills: ${skill} has no excluded manifest entry`);
+    }
+  }
+  for (const skill of manifestExcludedSkills) {
+    if (!configExcludedSkills.has(skill)) {
+      errors.push(`excluded manifest entry: ${skill} is missing from cursor.excludedSkills`);
+    }
+  }
+  for (const entry of entries) {
+    if (typeof entry.source !== "string" || !entry.source.startsWith(UPSTREAM_SOURCE_PREFIX)) continue;
+    const skill = entry.source.slice(UPSTREAM_SOURCE_PREFIX.length).split("/")[0];
+    if (configExcludedSkills.has(skill) && entry.rule !== "excluded") {
+      errors.push(`${entry.target}: config excludes ${skill} but entry rule is ${entry.rule}`);
+    }
+  }
+
   const localOnly = Array.isArray(manifest.localOnly) ? manifest.localOnly : [];
   for (const [index, item] of localOnly.entries()) {
     if (!item || typeof item.target !== "string" || !isSafeRelative(item.target)) {
@@ -367,6 +404,12 @@ export function checkUpstream({ root, cursorDir } = {}) {
     }
     if (!fs.existsSync(path.join(repositoryRoot, item.target))) {
       errors.push(`${item.target}: localOnly file is missing`);
+    }
+    if (seenTargets.has(item.target)) {
+      errors.push(`${item.target}: localOnly entry also has a manifest entry`);
+    }
+    if (pendingTargets.has(item.target)) {
+      errors.push(`${item.target}: localOnly entry also has a pending manifest entry`);
     }
     if (typeof item.reason !== "string" || item.reason.trim() === "") {
       errors.push(`${item.target}: localOnly entry needs a nonempty reason`);

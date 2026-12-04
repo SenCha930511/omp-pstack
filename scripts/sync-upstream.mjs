@@ -8,8 +8,10 @@ import {
   addLocalOnly,
   collectFiles,
   gitBlobSha,
+  localFileMode,
   readManifest,
   readSyncConfig,
+  removeLocalOnly,
   sortEntries,
   targetForSource,
   writeManifest,
@@ -203,7 +205,12 @@ function buildReport(config, summary, cursorCommits) {
     lines.push("### Upstream Commits", "", formatCommitList(cursorCommits, cursor.repo), "");
   }
 
-  if (summary.addedSkills.length > 0 || summary.updatedSkills.length > 0) {
+  if (
+    summary.addedSkills.length > 0 ||
+    summary.updatedSkills.length > 0 ||
+    summary.reconciledFiles.length > 0 ||
+    summary.removedFiles.length > 0
+  ) {
     lines.push("### Auto-synced Changes", "");
     if (summary.addedSkills.length > 0) {
       lines.push(`- **Added skills**: ${summary.addedSkills.map((s) => `\`${s}\``).join(", ")}`);
@@ -213,6 +220,8 @@ function buildReport(config, summary, cursorCommits) {
     }
     lines.push(
       `- **Files copied verbatim**: ${summary.copiedFiles.length}`,
+      `- **Manifest entries reconciled**: ${summary.reconciledFiles.length}`,
+      `- **Upstream files removed**: ${summary.removedFiles.length}`,
       "",
       summary.pending
         ? "These files are staged in `upstream.json` under `pending.copiedVerbatim` until `sync:ack` accepts them."
@@ -394,7 +403,18 @@ export function syncUpstream(options) {
 
   const cursorPath = String(config.cursor.path).replace(/^\/+|\/+$/g, "");
   const sourcePrefix = `${cursorPath}/skills/`;
-  const excluded = new Set(config.cursor.excludedSkills ?? []);
+  const manifestExcludedSkills = new Set(
+    manifest.entries
+      .filter(
+        (entry) =>
+          entry.rule === "excluded" &&
+          typeof entry.source === "string" &&
+          entry.source.startsWith(sourcePrefix),
+      )
+      .map((entry) => skillNameOf(entry.source, sourcePrefix))
+      .filter(Boolean),
+  );
+  const excluded = new Set([...(config.cursor.excludedSkills ?? []), ...manifestExcludedSkills]);
   const adapted = new Set(config.cursor.adaptedSkills ?? []);
 
   if (!options.cursorDir) throw new Error("--cursor-dir is required");
@@ -424,12 +444,32 @@ export function syncUpstream(options) {
   );
 
   const copiedVerbatim = [];
+  const reconciledEntries = [];
+  const autoRemovedEntries = [];
+  const autoRemovedSources = new Set();
+  const autoLocalOnlyRemovals = new Set();
   const addedSkills = [];
   const updatedSkills = [];
   const manualAdaptedSkills = [];
   const blockedCursorSkills = [];
   const manualLocalizedFiles = [];
   const excludedChanges = [];
+  const entriesBySource = new Map(manifest.entries.map((entry) => [entry.source, entry]));
+  const localOnlyTargets = new Set((manifest.localOnly ?? []).map((item) => item.target));
+
+  const stageEntry = (entry) => {
+    const index = reconciledEntries.findIndex((item) => item.source === entry.source);
+    if (index >= 0) reconciledEntries[index] = entry;
+    else reconciledEntries.push(entry);
+    if (localOnlyTargets.delete(entry.target)) autoLocalOnlyRemovals.add(entry.target);
+  };
+
+  const markRemoved = (entry) => {
+    autoRemovedSources.add(entry.source);
+    if (!autoRemovedEntries.some((item) => item.source === entry.source)) {
+      autoRemovedEntries.push({ source: entry.source, target: entry.target });
+    }
+  };
 
   const sources = [...upstreamTree.keys()].sort();
   for (const source of sources) {
@@ -441,25 +481,50 @@ export function syncUpstream(options) {
     const localExists = fs.existsSync(localPath);
     const upstreamBytes = readUpstreamBlob(cursorDir, upstreamEntry.blob);
     const localBlob = localExists ? gitBlobSha(fs.readFileSync(localPath)) : undefined;
-    const same = localExists && localBlob === upstreamEntry.blob;
-    if (same) continue;
+    const localMode = localExists ? localFileMode(localPath) : undefined;
+    const sameContent = localExists && localBlob === upstreamEntry.blob;
+    const sameMode = localMode === undefined || localMode === upstreamEntry.mode;
+    const manifestEntry = entriesBySource.get(source);
+    const changed = !hasChangedFile || changedSources.has(source) || !localExists;
+
     if (excluded.has(skill)) {
-      const entry = manifest.entries.find((candidate) => candidate.source === source);
-      if (!entry || entry.blob !== upstreamEntry.blob || entry.mode !== upstreamEntry.mode) {
+      if (
+        localExists ||
+        !manifestEntry ||
+        manifestEntry.rule !== "excluded" ||
+        manifestEntry.blob !== upstreamEntry.blob ||
+        manifestEntry.mode !== upstreamEntry.mode
+      ) {
         addSkillFile(excludedChanges, skill, source);
       }
       continue;
     }
 
-    const changed = !hasChangedFile || changedSources.has(source) || !localExists;
-    if (adapted.has(skill)) {
-      if (changed) addSkillFile(manualAdaptedSkills, skill, source);
+    if (sameContent) {
+      if (!sameMode && process.platform !== "win32" && !options.dryRun) {
+        fs.chmodSync(localPath, upstreamEntry.mode === "100755" ? 0o755 : 0o644);
+      }
+      const needsEntry =
+        !manifestEntry ||
+        manifestEntry.rule !== "verbatim" ||
+        manifestEntry.blob !== upstreamEntry.blob ||
+        manifestEntry.mode !== upstreamEntry.mode;
+      if (needsEntry) {
+        stageEntry({ source, target, blob: upstreamEntry.blob, mode: upstreamEntry.mode, rule: "verbatim" });
+        if (!updatedSkills.includes(skill)) updatedSkills.push(skill);
+      } else if (localOnlyTargets.delete(target)) {
+        autoLocalOnlyRemovals.add(target);
+      }
       continue;
     }
 
-    const manifestEntry = manifest.entries.find((candidate) => candidate.source === source);
+    if (adapted.has(skill)) {
+      if (changed || !localExists) addSkillFile(manualAdaptedSkills, skill, source);
+      continue;
+    }
+
     if (manifestEntry?.rule === "local") {
-      if (manifestEntry.blob !== upstreamEntry.blob) {
+      if (!localExists || manifestEntry.blob !== upstreamEntry.blob || manifestEntry.mode !== upstreamEntry.mode) {
         manualLocalizedFiles.push({ skill, source, target });
       }
       continue;
@@ -481,6 +546,7 @@ export function syncUpstream(options) {
       }
     }
     copiedVerbatim.push({ source, target, blob: upstreamEntry.blob, mode: upstreamEntry.mode });
+    if (localOnlyTargets.delete(target)) autoLocalOnlyRemovals.add(target);
     if (localExists) {
       if (!updatedSkills.includes(skill)) updatedSkills.push(skill);
     } else if (!addedSkills.includes(skill)) {
@@ -497,6 +563,38 @@ export function syncUpstream(options) {
     )
     .sort();
 
+  const upstreamSources = new Set(upstreamTree.keys());
+  for (const entry of manifest.entries) {
+    if (upstreamSources.has(entry.source)) continue;
+    const skill = skillNameOf(entry.source, sourcePrefix);
+    if (!skill) continue;
+    if (!upstreamSkills.has(skill)) {
+      if (entry.rule === "excluded" || !fs.existsSync(path.join(localSkillsDir, skill))) {
+        markRemoved(entry);
+      }
+      continue;
+    }
+    if (entry.rule === "local") {
+      manualLocalizedFiles.push({ skill, source: entry.source, target: entry.target });
+    } else if (adapted.has(skill)) {
+      addSkillFile(manualAdaptedSkills, skill, entry.source);
+    } else {
+      markRemoved(entry);
+    }
+  }
+
+  for (const item of manifest.localOnly ?? []) {
+    if (!fs.existsSync(path.join(root, item.target))) autoLocalOnlyRemovals.add(item.target);
+  }
+
+  const currentExcludedSkills = [...new Set(config.cursor.excludedSkills ?? [])].sort();
+  const nextExcludedSkills = [...new Set([...currentExcludedSkills, ...manifestExcludedSkills])]
+    .filter((skill) => upstreamSkills.has(skill))
+    .sort();
+  const configExcludedChanged =
+    nextExcludedSkills.length !== currentExcludedSkills.length ||
+    nextExcludedSkills.some((skill, index) => skill !== currentExcludedSkills[index]);
+
   const manualOtherFileSet = new Set();
   const cursorPrefix = `${cursorPath}/`;
   for (const entry of changedEntries) {
@@ -508,7 +606,12 @@ export function syncUpstream(options) {
   }
   const manualOtherFiles = [...manualOtherFileSet].sort();
 
-  const hasAutoChanges = copiedVerbatim.length > 0;
+  const stagedEntries = [...copiedVerbatim, ...reconciledEntries];
+  const hasAutoChanges =
+    stagedEntries.length > 0 ||
+    autoRemovedSources.size > 0 ||
+    autoLocalOnlyRemovals.size > 0 ||
+    configExcludedChanged;
   const hasManualCursorItems =
     manualAdaptedSkills.length > 0 ||
     manualLocalizedFiles.length > 0 ||
@@ -540,6 +643,8 @@ export function syncUpstream(options) {
     addedSkills,
     updatedSkills,
     copiedFiles: copiedVerbatim.map((entry) => entry.target),
+    reconciledFiles: reconciledEntries.map((entry) => entry.target),
+    removedFiles: [...autoRemovedSources].sort(),
     manualAdaptedSkills,
     manualLocalizedFiles,
     blockedCursorSkills,
@@ -557,21 +662,16 @@ export function syncUpstream(options) {
         manifest.pending = {
           commit: options.cursorSha,
           tree,
-          copiedVerbatim,
+          copiedVerbatim: stagedEntries,
           unresolved,
         };
+        for (const target of autoLocalOnlyRemovals) removeLocalOnly(manifest, target);
       } else {
-        const upstreamSources = new Set(upstreamTree.keys());
         const bySource = new Map(manifest.entries.map((entry) => [entry.source, entry]));
-        for (const copied of copiedVerbatim) {
-          bySource.set(copied.source, { ...copied, rule: "verbatim" });
+        for (const entry of stagedEntries) {
+          bySource.set(entry.source, { ...entry, rule: "verbatim" });
         }
-        const kept = [];
-        for (const entry of bySource.values()) {
-          if (upstreamSources.has(entry.source)) {
-            kept.push(entry);
-            continue;
-          }
+        for (const entry of autoRemovedEntries) {
           if (fs.existsSync(path.join(root, entry.target))) {
             addLocalOnly(
               manifest,
@@ -580,7 +680,21 @@ export function syncUpstream(options) {
             );
           }
         }
-        manifest.entries = sortEntries(kept);
+        for (const source of autoRemovedSources) bySource.delete(source);
+        for (const entry of bySource.values()) {
+          if (upstreamSources.has(entry.source)) continue;
+          if (fs.existsSync(path.join(root, entry.target))) {
+            addLocalOnly(
+              manifest,
+              entry.target,
+              `Kept locally after upstream removed ${entry.source}.`,
+            );
+          }
+        }
+        manifest.entries = sortEntries(
+          [...bySource.values()].filter((entry) => upstreamSources.has(entry.source)),
+        );
+        for (const target of autoLocalOnlyRemovals) removeLocalOnly(manifest, target);
         manifest.localOnly = (manifest.localOnly ?? []).filter((item) =>
           fs.existsSync(path.join(root, item.target)),
         );
@@ -590,6 +704,7 @@ export function syncUpstream(options) {
           tree,
         };
         delete manifest.pending;
+        config.cursor.excludedSkills = nextExcludedSkills;
         config.cursor.lastSyncedSha = options.cursorSha;
         writeSyncConfig(root, config);
       }

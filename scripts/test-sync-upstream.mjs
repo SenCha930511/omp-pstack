@@ -56,9 +56,12 @@ function makeUpstream(files) {
   return { dir, ...head };
 }
 
-function advance(upstream, { write = {}, remove = [] } = {}) {
+function advance(upstream, { write = {}, remove = [], chmod = {} } = {}) {
   writeTree(upstream.dir, write);
   for (const relative of remove) fs.rmSync(path.join(upstream.dir, relative), { force: true });
+  for (const [relative, mode] of Object.entries(chmod)) {
+    fs.chmodSync(path.join(upstream.dir, relative), mode);
+  }
   return commitAll(upstream.dir, "upstream head");
 }
 
@@ -79,7 +82,7 @@ function createRoot({
   baseTree = upstream.tree,
   localFiles = {},
   adaptedSkills = [],
-  excludedSkills = [],
+  excludedSkills,
   configPin = baseSha,
 }) {
   const root = makeTemp("omp-pstack-sync-root-");
@@ -90,24 +93,6 @@ function createRoot({
     path.join(root, "package.json"),
     `${JSON.stringify({ scripts: { check: "node --test tests/skills.test.mjs" } }, null, 2)}\n`,
   );
-  fs.writeFileSync(
-    path.join(root, ".github", "upstream-sync.json"),
-    `${JSON.stringify(
-      {
-        cursor: {
-          repo: "cursor/plugins",
-          branch: "main",
-          path: "pstack",
-          lastSyncedSha: configPin,
-          excludedSkills,
-          adaptedSkills,
-        },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-
   const entries = [];
   const baseSources = new Set();
   for (const upstreamEntry of readTree(upstream, baseSha)) {
@@ -143,6 +128,31 @@ function createRoot({
       });
     }
   }
+
+  const manifestExcludedSkills = [
+    ...new Set(
+      entries
+        .filter((entry) => entry.rule === "excluded")
+        .map((entry) => entry.source.replace(/^pstack\/skills\//, "").split("/")[0]),
+    ),
+  ];
+  fs.writeFileSync(
+    path.join(root, ".github", "upstream-sync.json"),
+    `${JSON.stringify(
+      {
+        cursor: {
+          repo: "cursor/plugins",
+          branch: "main",
+          path: "pstack",
+          lastSyncedSha: configPin,
+          excludedSkills: excludedSkills ?? manifestExcludedSkills,
+          adaptedSkills,
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
 
   writeTree(root, localFiles);
   const localOnly = Object.keys(localFiles)
@@ -294,6 +304,10 @@ test("mixed sync stages pending copies and ack resolves them", () => {
     },
     adaptedSkills: ["how"],
   });
+  const manifestPath = path.join(root, "upstream.json");
+  const manifestBefore = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifestBefore.localOnly = [{ target: "skills/tdd/SKILL.md", reason: "Stale overlap." }];
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifestBefore, null, 2)}\n`);
   const head = advance(upstream, {
     write: {
       "pstack/skills/tdd/SKILL.md": "new tdd\n",
@@ -314,6 +328,7 @@ test("mixed sync stages pending copies and ack resolves them", () => {
   assert.equal(readConfig(root).cursor.lastSyncedSha, upstream.sha);
   const pendingManifest = readManifest(root);
   assert.equal(pendingManifest.pending.commit, head.sha);
+  assert.equal(pendingManifest.localOnly, undefined);
   assert.equal(pendingManifest.pending.copiedVerbatim.length, 2);
   assert.deepEqual(pendingManifest.pending.unresolved, [
     { kind: "adapted", skill: "how", files: ["pstack/skills/how/SKILL.md"] },
@@ -453,6 +468,200 @@ test("executable bits survive a verbatim copy", { skip: process.platform === "wi
   const copied = path.join(root, "skills/tool/scripts/run.sh");
   assert.notEqual(fs.statSync(copied).mode & 0o111, 0);
   assert.equal(entryBySource(readManifest(root), "pstack/skills/tool/scripts/run.sh").mode, "100755");
+});
+
+test("local content that matches upstream reanchors to verbatim", () => {
+  const upstream = makeUpstream({ "pstack/skills/how/SKILL.md": "upstream v1\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/how/SKILL.md": "upstream v2\n" },
+  });
+  const head = advance(upstream, { write: { "pstack/skills/how/SKILL.md": "upstream v2\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(summary.copiedFiles, []);
+  assert.deepEqual(summary.reconciledFiles, ["skills/how/SKILL.md"]);
+  const manifest = readManifest(root);
+  assert.equal(entryBySource(manifest, "pstack/skills/how/SKILL.md").rule, "verbatim");
+  assert.equal(readConfig(root).cursor.lastSyncedSha, head.sha);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("adapted content that matches upstream reanchors to verbatim", () => {
+  const upstream = makeUpstream({ "pstack/skills/how/SKILL.md": "upstream v1\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/how/SKILL.md": "upstream v2\n" },
+    adaptedSkills: ["how"],
+  });
+  const head = advance(upstream, { write: { "pstack/skills/how/SKILL.md": "upstream v2\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(summary.reconciledFiles, ["skills/how/SKILL.md"]);
+  assert.equal(entryBySource(readManifest(root), "pstack/skills/how/SKILL.md").rule, "verbatim");
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("a mode-only upstream change updates the local mode and manifest", { skip: process.platform === "win32" }, () => {
+  const upstream = makeUpstream({ "pstack/skills/tool/run.sh": "#!/bin/sh\necho ok\n" });
+  fs.chmodSync(path.join(upstream.dir, "pstack/skills/tool/run.sh"), 0o644);
+  const base = commitAll(upstream.dir, "make run non-executable");
+  const baseUpstream = { ...upstream, ...base };
+  const root = createRoot({
+    upstream: baseUpstream,
+    baseSha: base.sha,
+    baseTree: base.tree,
+    localFiles: { "skills/tool/run.sh": "#!/bin/sh\necho ok\n" },
+  });
+  fs.chmodSync(path.join(root, "skills/tool/run.sh"), 0o644);
+  const head = advance(baseUpstream, { chmod: { "pstack/skills/tool/run.sh": 0o755 } });
+  const changed = writeChanged(root, baseUpstream, base.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: baseUpstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(summary.reconciledFiles, ["skills/tool/run.sh"]);
+  assert.notEqual(fs.statSync(path.join(root, "skills/tool/run.sh")).mode & 0o111, 0);
+  assert.equal(entryBySource(readManifest(root), "pstack/skills/tool/run.sh").mode, "100755");
+  const check = checkUpstream({ root, cursorDir: baseUpstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("file-level upstream deletion keeps the local file as localOnly", () => {
+  const upstream = makeUpstream({
+    "pstack/skills/keep/SKILL.md": "keep\n",
+    "pstack/skills/keep/references/old.md": "old\n",
+  });
+  const root = createRoot({
+    upstream,
+    localFiles: {
+      "skills/keep/SKILL.md": "keep\n",
+      "skills/keep/references/old.md": "old\n",
+    },
+  });
+  const head = advance(upstream, { remove: ["pstack/skills/keep/references/old.md"] });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(summary.removedFiles, ["pstack/skills/keep/references/old.md"]);
+  const manifest = readManifest(root);
+  assert.equal(entryBySource(manifest, "pstack/skills/keep/references/old.md"), undefined);
+  assert.deepEqual(manifest.localOnly, [
+    {
+      target: "skills/keep/references/old.md",
+      reason: "Kept locally after upstream removed pstack/skills/keep/references/old.md.",
+    },
+  ]);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("sync removes localOnly when a local file becomes a manifest entry", () => {
+  const upstream = makeUpstream({ "pstack/skills/a/SKILL.md": "a\n" });
+  const root = createRoot({
+    upstream,
+    localFiles: {
+      "skills/a/SKILL.md": "a\n",
+      "skills/local-only/SKILL.md": "local\n",
+    },
+  });
+  const manifestPath = path.join(root, "upstream.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.localOnly = [
+    { target: "skills/a/SKILL.md", reason: "Stale overlap." },
+    { target: "skills/local-only/SKILL.md", reason: "Local-only fixture file." },
+  ];
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const head = advance(upstream, { write: { "pstack/skills/b/SKILL.md": "b\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(readManifest(root).localOnly, [
+    { target: "skills/local-only/SKILL.md", reason: "Local-only fixture file." },
+  ]);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("sync respects manifest excluded entries even when config is stale", () => {
+  const upstream = makeUpstream({
+    "pstack/skills/excluded/SKILL.md": "excluded\n",
+    "pstack/skills/keep/SKILL.md": "keep\n",
+  });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/keep/SKILL.md": "keep\n" },
+    excludedSkills: [],
+  });
+  const head = advance(upstream, { write: { "pstack/skills/keep/SKILL.md": "keep v2\n" } });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(fs.existsSync(path.join(root, "skills/excluded/SKILL.md")), false);
+  assert.deepEqual(summary.copiedFiles, ["skills/keep/SKILL.md"]);
+  assert.deepEqual(readConfig(root).cursor.excludedSkills, ["excluded"]);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+});
+
+test("sync repairs an excluded list replacement with the same length", () => {
+  const upstream = makeUpstream({
+    "pstack/skills/excluded/SKILL.md": "excluded\n",
+    "pstack/skills/keep/SKILL.md": "keep\n",
+  });
+  const root = createRoot({
+    upstream,
+    localFiles: { "skills/keep/SKILL.md": "keep\n" },
+    excludedSkills: ["stale"],
+  });
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: upstream.sha,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.deepEqual(readConfig(root).cursor.excludedSkills, ["excluded"]);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
 });
 
 test("no upstream change is a no-op", () => {

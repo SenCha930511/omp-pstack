@@ -137,12 +137,18 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   assert.match(text, /\/poteto-mode sticky \[task\]/);
   assert.match(text, /\/poteto-mode off/);
   assert.match(text, /\/poteto-mode status/);
+  assert.match(text, /\/poteto-mode on/);
+  assert.match(text, /\/poteto-mode disable/);
+  assert.match(text, /\/poteto-mode stop/);
+  assert.match(text, /\[`no-prose`\]\(\.\.\/no-prose\/SKILL\.md\)/);
   assert.match(text, /omp plugin install omp-pstack@omp-pstack/);
   assert.match(text, /omp plugin install omp-pstack@sencha930511/);
 
   const recipes = readFileSync(join(skillsDir, "poteto-help", "references", "recipes.md"), "utf8");
   assert.doesNotMatch(recipes, /\/skill:poteto-mode/);
   assert.match(recipes, /\/poteto-mode sticky <task>/);
+  assert.match(recipes, /\/skill:reframe/);
+  assert.match(recipes, /\/skill:no-prose/);
 
   const reflect = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
   assert.match(reflect, /\.omp\/skills\/<skill>\//);
@@ -159,6 +165,50 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   assert.match(recall, /archive\.sessions/);
 });
 
+test("setup writes reasoning levels and autonomous run uses only /loop", () => {
+  const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
+  assert.match(setup, /model:level/);
+  assert.match(setup, /xhigh/);
+  assert.match(
+    setup,
+    /When it is on, do not put `task`, `scout`, or any other panel agent in `task\.agentModelOverrides`/,
+  );
+  assert.match(
+    setup,
+    /perCallModelAllow:\n\s+- anthropic\/claude-opus-5\.5\n\s+- openai\/gpt-5\.4-mini/,
+  );
+
+  const autonomous = readFileSync(join(skillsDir, "poteto-mode", "playbooks", "autonomous-run.md"), "utf8");
+  assert.doesNotMatch(autonomous, /\/goal\b/);
+  assert.match(autonomous, /\/loop/);
+
+  const overnight = readFileSync(join(root, "docs", "guide", "07-overnight.md"), "utf8");
+  assert.doesNotMatch(overnight, /\/goal\b/);
+});
+
+test("reflect edits a copied skill and no-comments keeps comment-sicko", () => {
+  const reflect = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
+  assert.match(reflect, /realpath skill:\/\/<skill>/);
+  assert.match(reflect, /read-only/i);
+  assert.doesNotMatch(reflect, /do not read or copy the plugin install path/);
+
+  const noComments = readFileSync(join(skillsDir, "no-comments", "SKILL.md"), "utf8");
+  assert.match(noComments, /agent: "comment-sicko"/);
+  assert.match(noComments, /configured model/);
+  assert.doesNotMatch(noComments, /Pick the agent whose configured model fits the job/);
+});
+
+test("formal verification skills use explicit /skill: invocations", () => {
+  for (const name of [
+    "create-formal-verification-skill",
+    "maintain-formal-verification-skill",
+    "statechart",
+  ]) {
+    const text = readFileSync(join(skillsDir, name, "SKILL.md"), "utf8");
+    assert.match(text, new RegExp(`/skill:${name}\\b`));
+  }
+});
+
 test("how and arena use scout, interrogate uses task", () => {
   const how = readFileSync(join(skillsDir, "how", "SKILL.md"), "utf8");
   assert.match(how, /Spawn one `scout` subagent/);
@@ -173,18 +223,24 @@ test("how and arena use scout, interrogate uses task", () => {
   assert.doesNotMatch(fanOut, /poteto-agent/);
 });
 
-test("arena and swarm guard per-call models against agent overrides", () => {
+test("arena and swarm pass per-call models when enabled", () => {
   const arena = readFileSync(join(skillsDir, "arena", "SKILL.md"), "utf8");
   const arenaPhaseA = arena.match(/## Phase A: Frame\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
   const arenaPhaseC = arena.match(/## Phase C: Cross-judge\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
-  assert.match(arenaPhaseA, /and the seat's agent has no `task\.agentModelOverrides` entry/);
-  assert.match(arenaPhaseA, /otherwise omit `model`/);
-  assert.match(arenaPhaseC, /`scout` has no `task\.agentModelOverrides` entry/);
-  assert.match(arenaPhaseC, /otherwise omit `model`/);
+  assert.doesNotMatch(arenaPhaseA, /task\.agentModelOverrides/);
+  assert.match(arenaPhaseA, /task\.perCallModel/);
+  assert.match(arenaPhaseA, /task\.perCallModelAllow/);
+  assert.doesNotMatch(arenaPhaseC, /task\.agentModelOverrides/);
+  assert.match(arenaPhaseC, /task\.perCallModel/);
+  assert.match(arenaPhaseC, /rubric/);
+  assert.match(arenaPhaseC, /candidate/i);
+  assert.match(arenaPhaseC, /score/i);
 
   const swarm = readFileSync(join(skillsDir, "swarm", "SKILL.md"), "utf8");
   const swarmPhaseA = swarm.match(/## Phase A: Frame\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
-  assert.match(swarmPhaseA, /`task` has no `task\.agentModelOverrides` entry/);
+  assert.doesNotMatch(swarmPhaseA, /task\.agentModelOverrides/);
+  assert.match(swarmPhaseA, /task\.perCallModel/);
+  assert.match(swarmPhaseA, /task\.perCallModelAllow/);
 });
 
 test("worktree-cleanup and autopilot-full use omp session state", () => {
@@ -239,6 +295,7 @@ test("agents use only supported omp frontmatter fields", () => {
   const poteto = readFileSync(join(agentsDir, "poteto-agent.md"), "utf8");
   assert.match(poteto, /\r?\nspawns:\s*"\*"/);
   assert.match(frontmatterOf(poteto), /\r?\nautoloadSkills:\s*\r?\n\s*-\s*poteto-mode\b/);
+  assert.match(poteto, /skill:\/\/omp-pstack\/poteto-mode~2/);
 
   const sicko = readFileSync(join(agentsDir, "comment-sicko.md"), "utf8");
   assert.doesNotMatch(sicko, /\r?\nspawns:/);
@@ -283,7 +340,7 @@ test("bundled runtime scripts keep executable bits on POSIX", { skip: process.pl
   }
 });
 
-test("worktree-audit.sh handles title-first headers, shared session dir, additionalDirectories, and missing rg/jq/node", { skip: process.platform === "win32" }, () => {
+test("worktree-audit.sh handles title-first headers, shared session dir, additionalDirectories, and missing rg/jq", { skip: process.platform === "win32" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "omp-pstack-wt-audit-"));
   const cleanBins = [];
   try {
@@ -360,7 +417,7 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     };
 
     const noRgPath = buildFilteredPath(["rg"]);
-    const noToolsPath = buildFilteredPath(["rg", "jq", "node"]);
+    const noRgJqPath = buildFilteredPath(["rg", "jq"]);
     const script = join(root, "skills", "poteto-mode", "scripts", "worktree-audit.sh");
     const runAudit = (envPath) =>
       execFileSync("bash", [script, "-b", "origin/main", repo], {
@@ -384,10 +441,10 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     assert.equal(openPrRow.split("\t")[5], "#42/open");
     assert.equal(openPrRow.split("\t")[7], "hold-open-pr");
 
-    const openPrNoTools = runAudit(noToolsPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWtOpenPr}`));
-    assert.ok(openPrNoTools, `expected open PR row without rg/jq/node`);
-    assert.equal(openPrNoTools.split("\t")[5], "#42/open");
-    assert.equal(openPrNoTools.split("\t")[7], "hold-open-pr");
+    const openPrNoRgJq = runAudit(noRgJqPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWtOpenPr}`));
+    assert.ok(openPrNoRgJq, `expected open PR row without rg/jq`);
+    assert.equal(openPrNoRgJq.split("\t")[5], "#42/open");
+    assert.equal(openPrNoRgJq.split("\t")[7], "hold-open-pr");
 
     writeFileSync(
       siblingSession,
@@ -400,10 +457,10 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     assert.match(cols[6] ?? "", /^\d{4}-\d{2}-\d{2}$/, `expected LAST_CHAT date in row: ${row}`);
     assert.equal(cols[7], "verify-recent-chat", `expected verify-recent-chat bucket in row: ${row}`);
 
-    const noToolsOutput = runAudit(noToolsPath);
-    const noToolsRow = noToolsOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
-    assert.ok(noToolsRow, `expected row without rg/jq/node in:\n${noToolsOutput}`);
-    assert.equal(noToolsRow.split("\t")[7], "verify-recent-chat");
+    const noRgJqOutput = runAudit(noRgJqPath);
+    const noRgJqRow = noRgJqOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.ok(noRgJqRow, `expected row without rg/jq in:\n${noRgJqOutput}`);
+    assert.equal(noRgJqRow.split("\t")[7], "verify-recent-chat");
 
     rmSync(siblingSession);
     writeFileSync(
@@ -413,8 +470,8 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     const bareAncestorRow = runAudit(noRgPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
     assert.equal(bareAncestorRow?.split("\t")[6], "-", `broad parent cwd session must stay excluded: ${bareAncestorRow}`);
     assert.equal(bareAncestorRow?.split("\t")[7], "safe", `broad parent cwd session must stay excluded: ${bareAncestorRow}`);
-    const bareAncestorNoTools = runAudit(noToolsPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
-    assert.equal(bareAncestorNoTools?.split("\t")[7], "safe");
+    const bareAncestorNoRgJq = runAudit(noRgJqPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(bareAncestorNoRgJq?.split("\t")[7], "safe");
 
     writeFileSync(
       ancestorSession,
@@ -428,15 +485,15 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     );
     const addedDirRow = runAudit(noRgPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
     assert.equal(addedDirRow?.split("\t")[7], "verify-recent-chat", `additionalDirectories repo session must be scanned: ${addedDirRow}`);
-    const addedDirNoTools = runAudit(noToolsPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
-    assert.equal(addedDirNoTools?.split("\t")[7], "verify-recent-chat");
+    const addedDirNoRgJq = runAudit(noRgJqPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(addedDirNoRgJq?.split("\t")[7], "verify-recent-chat");
 
     rmSync(ancestorSession);
     writeFileSync(
       legacySession,
       `${JSON.stringify({ type: "session", id: "legacy", cwd: realWt })}\n{"tool":"bash","cwd":"${realWt}/src"}\n`,
     );
-    const legacyRow = runAudit(noToolsPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    const legacyRow = runAudit(noRgJqPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
     assert.equal(legacyRow?.split("\t")[7], "verify-recent-chat", `legacy line-1 header must remain supported: ${legacyRow}`);
   } finally {
     for (const d of cleanBins) rmSync(d, { recursive: true, force: true });

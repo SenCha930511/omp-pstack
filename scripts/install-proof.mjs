@@ -204,6 +204,9 @@ export function validateProof({ root, proof, packageFiles, observations, agentNa
   for (const packageFile of packageFiles) {
     if (!seen.has(packageFile)) add(`package file has no proof input: ${packageFile}`);
   }
+  for (const extra of EXTRA_INPUTS) {
+    if (!seen.has(extra)) add(`missing proof input: ${extra}`);
+  }
 
   const declared = proof?.observations?.packageFileCount;
   if (declared !== packageFiles.length) {
@@ -226,6 +229,14 @@ export function validateProof({ root, proof, packageFiles, observations, agentNa
   }
   if (proof?.hostConstraints?.informationalOnly !== true) {
     add("hostConstraints.informationalOnly must be true");
+  }
+  try {
+    const expectedHostConstraints = hostConstraints(root);
+    if (stableStringify(proof?.hostConstraints) !== stableStringify(expectedHostConstraints)) {
+      add("hostConstraints does not match package-lock.json");
+    }
+  } catch (error) {
+    add(`cannot read host constraints: ${error.message}`);
   }
   if (!Array.isArray(proof?.channels) || !proof.channels.includes("npm-tarball")) {
     add('channels must include "npm-tarball"');
