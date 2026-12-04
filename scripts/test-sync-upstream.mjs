@@ -513,7 +513,113 @@ test("adapted content that matches upstream reanchors to verbatim", () => {
 
   assert.equal(summary.mode, "pr");
   assert.deepEqual(summary.reconciledFiles, ["skills/how/SKILL.md"]);
+  assert.deepEqual(summary.prunedAdaptedSkills, ["how"]);
   assert.equal(entryBySource(readManifest(root), "pstack/skills/how/SKILL.md").rule, "verbatim");
+  assert.deepEqual(readConfig(root).cursor.adaptedSkills, []);
+  const check = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
+
+  const head2 = advance(upstream, { write: { "pstack/skills/how/SKILL.md": "upstream v3\n" } });
+  const changed2 = writeChanged(root, upstream, head.sha, head2.sha);
+  const next = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head2.sha,
+    cursorChangedFile: changed2,
+  });
+  assert.equal(next.summary.mode, "pr");
+  assert.deepEqual(next.summary.manualAdaptedSkills, []);
+  assert.deepEqual(next.summary.copiedFiles, ["skills/how/SKILL.md"]);
+  assert.equal(fs.readFileSync(path.join(root, "skills/how/SKILL.md"), "utf8"), "upstream v3\n");
+  const check2 = checkUpstream({ root, cursorDir: upstream.dir });
+  assert.equal(check2.ok, true, check2.errors.join("\n"));
+});
+
+test("issue and pending pr runs do not report prunedAdaptedSkills before config is written", () => {
+  const upstream = makeUpstream({
+    "pstack/skills/tdd/SKILL.md": "tdd v1\n",
+    "pstack/skills/how/SKILL.md": "how v1\n",
+    "pstack/skills/stale/SKILL.md": "stale v1\n",
+  });
+  const root = createRoot({
+    upstream,
+    localFiles: {
+      "skills/tdd/SKILL.md": "tdd v1\n",
+      "skills/how/SKILL.md": "adapted how\n",
+      "skills/stale/SKILL.md": "stale v1\n",
+    },
+    adaptedSkills: ["how", "stale"],
+  });
+
+  const issueHead = advance(upstream, {
+    write: { "pstack/skills/how/SKILL.md": "how v2\n" },
+  });
+  const issueChanged = writeChanged(root, upstream, upstream.sha, issueHead.sha);
+  const issueResult = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: issueHead.sha,
+    cursorChangedFile: issueChanged,
+  });
+  assert.equal(issueResult.summary.mode, "issue");
+  assert.deepEqual(issueResult.summary.prunedAdaptedSkills, []);
+  assert.doesNotMatch(issueResult.report, /### Auto-synced Changes/);
+  assert.doesNotMatch(issueResult.report, /Adapted skills returned to auto-sync/);
+  assert.deepEqual(readConfig(root).cursor.adaptedSkills, ["how", "stale"]);
+
+  const pendingHead = advance(upstream, {
+    write: {
+      "pstack/skills/tdd/SKILL.md": "tdd v2\n",
+      "pstack/skills/how/SKILL.md": "how v3\n",
+    },
+  });
+  const pendingChanged = writeChanged(root, upstream, upstream.sha, pendingHead.sha);
+  const pendingResult = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: pendingHead.sha,
+    cursorChangedFile: pendingChanged,
+  });
+  assert.equal(pendingResult.summary.mode, "pr");
+  assert.equal(pendingResult.summary.pending, true);
+  assert.deepEqual(pendingResult.summary.prunedAdaptedSkills, []);
+  assert.doesNotMatch(pendingResult.report, /Adapted skills returned to auto-sync/);
+  assert.deepEqual(readConfig(root).cursor.adaptedSkills, ["how", "stale"]);
+});
+
+test("verbatim files inside an adapted skill auto-sync without manual intervention", () => {
+  const upstream = makeUpstream({
+    "pstack/skills/poteto-mode/SKILL.md": "upstream skill\n",
+    "pstack/skills/poteto-mode/playbooks/babysit.md": "babysit v1\n",
+  });
+  const root = createRoot({
+    upstream,
+    localFiles: {
+      "skills/poteto-mode/SKILL.md": "omp skill\n",
+      "skills/poteto-mode/playbooks/babysit.md": "babysit v1\n",
+    },
+    adaptedSkills: ["poteto-mode"],
+  });
+  const head = advance(upstream, {
+    write: { "pstack/skills/poteto-mode/playbooks/babysit.md": "babysit v2\n" },
+  });
+  const changed = writeChanged(root, upstream, upstream.sha, head.sha);
+  const { summary } = syncUpstream({
+    root,
+    cursorDir: upstream.dir,
+    cursorSha: head.sha,
+    cursorChangedFile: changed,
+  });
+
+  assert.equal(summary.mode, "pr");
+  assert.equal(summary.pending, false);
+  assert.deepEqual(summary.manualAdaptedSkills, []);
+  assert.deepEqual(summary.copiedFiles, ["skills/poteto-mode/playbooks/babysit.md"]);
+  assert.deepEqual(readConfig(root).cursor.adaptedSkills, ["poteto-mode"]);
+  assert.equal(
+    fs.readFileSync(path.join(root, "skills/poteto-mode/playbooks/babysit.md"), "utf8"),
+    "babysit v2\n",
+  );
   const check = checkUpstream({ root, cursorDir: upstream.dir });
   assert.equal(check.ok, true, check.errors.join("\n"));
 });

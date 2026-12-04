@@ -209,7 +209,8 @@ function buildReport(config, summary, cursorCommits) {
     summary.addedSkills.length > 0 ||
     summary.updatedSkills.length > 0 ||
     summary.reconciledFiles.length > 0 ||
-    summary.removedFiles.length > 0
+    summary.removedFiles.length > 0 ||
+    summary.prunedAdaptedSkills.length > 0
   ) {
     lines.push("### Auto-synced Changes", "");
     if (summary.addedSkills.length > 0) {
@@ -217,6 +218,11 @@ function buildReport(config, summary, cursorCommits) {
     }
     if (summary.updatedSkills.length > 0) {
       lines.push(`- **Updated skills**: ${summary.updatedSkills.map((s) => `\`${s}\``).join(", ")}`);
+    }
+    if (summary.prunedAdaptedSkills.length > 0) {
+      lines.push(
+        `- **Adapted skills returned to auto-sync**: ${summary.prunedAdaptedSkills.map((s) => `\`${s}\``).join(", ")}`,
+      );
     }
     lines.push(
       `- **Files copied verbatim**: ${summary.copiedFiles.length}`,
@@ -518,15 +524,16 @@ export function syncUpstream(options) {
       continue;
     }
 
-    if (adapted.has(skill)) {
-      if (changed || !localExists) addSkillFile(manualAdaptedSkills, skill, source);
+    if (manifestEntry?.rule === "local") {
+      if (!localExists || manifestEntry.blob !== upstreamEntry.blob || manifestEntry.mode !== upstreamEntry.mode) {
+        if (adapted.has(skill)) addSkillFile(manualAdaptedSkills, skill, source);
+        else manualLocalizedFiles.push({ skill, source, target });
+      }
       continue;
     }
 
-    if (manifestEntry?.rule === "local") {
-      if (!localExists || manifestEntry.blob !== upstreamEntry.blob || manifestEntry.mode !== upstreamEntry.mode) {
-        manualLocalizedFiles.push({ skill, source, target });
-      }
+    if (adapted.has(skill) && manifestEntry?.rule !== "verbatim") {
+      if (changed || !localExists) addSkillFile(manualAdaptedSkills, skill, source);
       continue;
     }
 
@@ -575,9 +582,8 @@ export function syncUpstream(options) {
       continue;
     }
     if (entry.rule === "local") {
-      manualLocalizedFiles.push({ skill, source: entry.source, target: entry.target });
-    } else if (adapted.has(skill)) {
-      addSkillFile(manualAdaptedSkills, skill, entry.source);
+      if (adapted.has(skill)) addSkillFile(manualAdaptedSkills, skill, entry.source);
+      else manualLocalizedFiles.push({ skill, source: entry.source, target: entry.target });
     } else {
       markRemoved(entry);
     }
@@ -607,11 +613,30 @@ export function syncUpstream(options) {
   const manualOtherFiles = [...manualOtherFileSet].sort();
 
   const stagedEntries = [...copiedVerbatim, ...reconciledEntries];
-  const hasAutoChanges =
-    stagedEntries.length > 0 ||
-    autoRemovedSources.size > 0 ||
-    autoLocalOnlyRemovals.size > 0 ||
-    configExcludedChanged;
+  const stagedBySource = new Map(stagedEntries.map((entry) => [entry.source, entry]));
+  const projectedLocalSkills = new Set();
+  for (const entry of manifest.entries) {
+    if (autoRemovedSources.has(entry.source) || !upstreamSources.has(entry.source)) continue;
+    if (stagedBySource.has(entry.source)) continue;
+    if (entry.rule === "local") {
+      const skill = skillNameOf(entry.source, sourcePrefix);
+      if (skill) projectedLocalSkills.add(skill);
+    }
+  }
+  const currentAdaptedSkills = [...new Set(config.cursor.adaptedSkills ?? [])].sort();
+  const nextAdaptedSkills = currentAdaptedSkills
+    .filter(
+      (skill) =>
+        upstreamSkills.has(skill) &&
+        !nextExcludedSkills.includes(skill) &&
+        projectedLocalSkills.has(skill),
+    )
+    .sort();
+  const prunedAdaptedSkills = currentAdaptedSkills.filter((skill) => !nextAdaptedSkills.includes(skill));
+  const configAdaptedChanged =
+    nextAdaptedSkills.length !== currentAdaptedSkills.length ||
+    nextAdaptedSkills.some((skill, index) => skill !== currentAdaptedSkills[index]);
+
   const hasManualCursorItems =
     manualAdaptedSkills.length > 0 ||
     manualLocalizedFiles.length > 0 ||
@@ -619,7 +644,14 @@ export function syncUpstream(options) {
     excludedChanges.length > 0 ||
     removedUpstreamSkills.length > 0 ||
     manualOtherFiles.length > 0;
+  const hasAutoChanges =
+    stagedEntries.length > 0 ||
+    autoRemovedSources.size > 0 ||
+    autoLocalOnlyRemovals.size > 0 ||
+    (!hasManualCursorItems && (configExcludedChanged || configAdaptedChanged));
   const mode = hasAutoChanges ? "pr" : hasManualCursorItems ? "issue" : "none";
+
+  const appliedPrunedAdaptedSkills = mode === "pr" && !hasManualCursorItems ? prunedAdaptedSkills : [];
 
   const unresolved = [
     ...manualAdaptedSkills.map((item) => ({ kind: "adapted", skill: item.name, files: item.files })),
@@ -645,6 +677,7 @@ export function syncUpstream(options) {
     copiedFiles: copiedVerbatim.map((entry) => entry.target),
     reconciledFiles: reconciledEntries.map((entry) => entry.target),
     removedFiles: [...autoRemovedSources].sort(),
+    prunedAdaptedSkills: appliedPrunedAdaptedSkills,
     manualAdaptedSkills,
     manualLocalizedFiles,
     blockedCursorSkills,
@@ -705,6 +738,7 @@ export function syncUpstream(options) {
         };
         delete manifest.pending;
         config.cursor.excludedSkills = nextExcludedSkills;
+        config.cursor.adaptedSkills = nextAdaptedSkills;
         config.cursor.lastSyncedSha = options.cursorSha;
         writeSyncConfig(root, config);
       }

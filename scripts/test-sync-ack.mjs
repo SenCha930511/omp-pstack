@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { checkUpstream } from "./check-upstream.mjs";
 import { ackUpstream } from "./sync-ack.mjs";
 import { gitBlobSha } from "./upstream-manifest.mjs";
 
@@ -220,4 +221,21 @@ test("the CLI writes the adapted skill list", () => {
   );
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.deepEqual(readConfig(fixture.root).cursor.adaptedSkills, ["how"]);
+});
+
+test("ack removes a skill from adaptedSkills when all its files revert to verbatim", () => {
+  const fixture = makeFixture({
+    adaptedSkills: ["how"],
+    localFiles: { "skills/how/SKILL.md": "upstream how\n" },
+  });
+  ackUpstream({
+    root: fixture.root,
+    cursorDir: fixture.upstreamDir,
+    adapt: ["how"],
+  });
+  const manifest = JSON.parse(fs.readFileSync(path.join(fixture.root, "upstream.json"), "utf8"));
+  assert.equal(manifest.entries[0].rule, "verbatim");
+  assert.deepEqual(readConfig(fixture.root).cursor.adaptedSkills, []);
+  const check = checkUpstream({ root: fixture.root, cursorDir: fixture.upstreamDir });
+  assert.equal(check.ok, true, check.errors.join("\n"));
 });

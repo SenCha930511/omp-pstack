@@ -396,6 +396,31 @@ export function checkUpstream({ root, cursorDir } = {}) {
     }
   }
 
+  const configAdapted = Array.isArray(config.cursor?.adaptedSkills) ? config.cursor.adaptedSkills : [];
+  for (const [index, skill] of configAdapted.entries()) {
+    if (typeof skill !== "string" || !SAFE_SKILL_NAME.test(skill)) {
+      errors.push(`cursor.adaptedSkills[${index}]: invalid skill name: ${JSON.stringify(skill)}`);
+    }
+  }
+  if (manifest.pending === undefined) {
+    const manifestLocalSkills = new Set(
+      entries
+        .filter(
+          (entry) =>
+            entry.rule === "local" &&
+            typeof entry.source === "string" &&
+            entry.source.startsWith(UPSTREAM_SOURCE_PREFIX),
+        )
+        .map((entry) => entry.source.slice(UPSTREAM_SOURCE_PREFIX.length).split("/")[0])
+        .filter(Boolean),
+    );
+    for (const skill of configAdapted) {
+      if (typeof skill === "string" && !manifestLocalSkills.has(skill)) {
+        errors.push(`cursor.adaptedSkills: ${skill} has no local manifest entry`);
+      }
+    }
+  }
+
   const localOnly = Array.isArray(manifest.localOnly) ? manifest.localOnly : [];
   for (const [index, item] of localOnly.entries()) {
     if (!item || typeof item.target !== "string" || !isSafeRelative(item.target)) {

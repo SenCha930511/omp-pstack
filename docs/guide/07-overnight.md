@@ -51,8 +51,6 @@ Walk through what each line buys you:
 
 `--until` continues while the command exits non-zero and stops when it exits zero. `--while` is the reverse. Exit 1 means "condition is false". A higher status, such as 127 for a missing command, means the condition itself is broken, and omp stops the loop with an error instead of reading it as finished work. A `/loop` with no limit runs until you interrupt it. With no prompt, it waits for your next prompt and repeats that.
 
-For a long run, pin the objective in the decision log or the todo list. The run re-reads both after context compaction. Record the checkable predicate before the first iteration, and keep it unchanged unless the task changes.
-
 Because you will review this work after stepping away, `/poteto-mode` routes it through [`/skill:figure-it-out`](../../skills/figure-it-out/SKILL.md), which designs the run's phases before any code and wires in the decision log.
 
 ## What the loop does all night

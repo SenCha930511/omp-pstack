@@ -1,5 +1,4 @@
 import type { BuiltSkillPromptMessage, ExtensionAPI, ExtensionContext, InputEvent, Skill } from "@oh-my-pi/pi-coding-agent";
-import { preferredAskTool } from "./interaction.js";
 
 const MODE_ENTRY = "pstack-mode";
 const SKILL_NAME = "poteto-mode";
@@ -60,15 +59,16 @@ function isPotetoSkill(skill: Skill, skillName: string): boolean {
   if (rawSkillName(skill.name) !== skillName) return false;
   const pluginName = skill._source?.pluginName;
   return (
+    pluginName === undefined ||
     pluginName === PACKAGE_NAME ||
-    skill.name.startsWith(`${PACKAGE_NAME}/`) ||
-    pluginName === undefined
+    skill.name.startsWith(`${PACKAGE_NAME}/`)
   );
 }
 
 function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
   const candidates = pi.pi.getActiveSkills().filter((skill) => isPotetoSkill(skill, SKILL_NAME));
   return (
+    candidates.find((skill) => skill.name === SKILL_NAME) ??
     candidates.find(
       (skill) => skill._source?.pluginName === PACKAGE_NAME && skill.name === `${PACKAGE_NAME}/${SKILL_NAME}`,
     ) ??
@@ -79,7 +79,6 @@ function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
     candidates.find((skill) => skill._source?.pluginName === PACKAGE_NAME) ??
     candidates.find((skill) => skill.name === `${PACKAGE_NAME}/${SKILL_NAME}`) ??
     candidates.find((skill) => skill.name.startsWith(`${PACKAGE_NAME}/${SKILL_NAME}~`)) ??
-    candidates.find((skill) => skill._source?.pluginName === undefined) ??
     candidates[0]
   );
 }
@@ -96,21 +95,18 @@ function scriptRule(skill: Skill): string {
   return `To run a bundled script, use realpath ${skillUrl(skill)} from the repository working directory; do not cd into the skill directory.`;
 }
 
-function buildStickyPrompt(pi: ExtensionAPI, skill: Skill): string {
-  const lines = [
+function buildStickyPrompt(skill: Skill): string {
+  return [
     MODE_MARKER,
     `Poteto Mode is active for this session. Before your next action, read ${skillUrl(skill)} in full and follow it. Do not re-read it on later turns unless it changes, the conversation was compacted, or the skill body is no longer in context.`,
     `Use the skill URL, not the plugin install path. ${scriptRule(skill)}`,
     skillUrlRule(),
-  ];
-  const ask = preferredAskTool(pi);
-  if (ask) lines.push(`When you need user input, use the ${ask} tool.`);
-  return lines.join("\n");
+  ].join("\n");
 }
 
 export default function (pi: ExtensionAPI) {
   let potetoMode = false;
-  let pendingOneShotImages: { task: string; images: AttachedImages } | undefined;
+  let pendingCommandImages: { kind: "sticky" | "one-shot"; task: string; images: AttachedImages } | undefined;
 
   function notify(ctx: ExtensionContext, message: string, type?: "info" | "warning" | "error"): void {
     if (ctx.hasUI) {
@@ -128,7 +124,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   function restorePotetoMode(ctx: ExtensionContext, applyStartupFlag = false): void {
-    pendingOneShotImages = undefined;
+    pendingCommandImages = undefined;
     if (isSubagent(ctx)) {
       potetoMode = false;
       return;
@@ -286,13 +282,15 @@ export default function (pi: ExtensionAPI) {
       if (isSubagent(ctx)) return;
       const parsed = parsePotetoCommand(args);
       const images =
-        parsed.kind === "one-shot" && pendingOneShotImages?.task === parsed.task
-          ? pendingOneShotImages.images
+        (parsed.kind === "sticky" || parsed.kind === "one-shot") &&
+        pendingCommandImages?.kind === parsed.kind &&
+        pendingCommandImages.task === parsed.task
+          ? pendingCommandImages.images
           : undefined;
-      pendingOneShotImages = undefined;
+      pendingCommandImages = undefined;
       if (parsed.kind === "sticky") {
         if (!enableMode(ctx)) return;
-        if (parsed.task) await sendPlainTask(ctx, parsed.task);
+        if (parsed.task) await sendPlainTask(ctx, parsed.task, images);
         return;
       }
       if (parsed.kind === "off") {
@@ -318,24 +316,25 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("input", (event, ctx) => {
     if (isSubagent(ctx)) return;
-    pendingOneShotImages = undefined;
+    pendingCommandImages = undefined;
     const match = /^\s*\/poteto-mode(?:\s+([\s\S]*))?$/.exec(event.text);
     if (!match) return;
     const parsed = parsePotetoCommand(match[1] ?? "");
+    const normalized = event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
     if (parsed.kind === "usage" || parsed.kind === "status" || parsed.kind === "off") {
-      return event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
+      return normalized;
     }
     if (parsed.kind === "sticky") {
-      if (!parsed.task) {
-        return event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
+      if (parsed.task && event.images && event.images.length > 0) {
+        pendingCommandImages = { kind: "sticky", task: parsed.task, images: [...event.images] };
       }
-      if (!enableMode(ctx)) return { handled: true };
-      void sendPlainTask(ctx, parsed.task, event.images);
-      return { handled: true };
+      return normalized;
     }
     if (potetoMode) {
-      void sendPlainTask(ctx, parsed.task, event.images);
-      return { handled: true };
+      if (event.images && event.images.length > 0) {
+        pendingCommandImages = { kind: "one-shot", task: parsed.task, images: [...event.images] };
+      }
+      return normalized;
     }
     const skill = findPotetoSkill(pi);
     const skillCommand = skill ? findSkillCommandName(skill) : undefined;
@@ -343,9 +342,9 @@ export default function (pi: ExtensionAPI) {
       return { text: `/${skillCommand} ${parsed.task}` };
     }
     if (event.images && event.images.length > 0) {
-      pendingOneShotImages = { task: parsed.task, images: [...event.images] };
+      pendingCommandImages = { kind: "one-shot", task: parsed.task, images: [...event.images] };
     }
-    return event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
+    return normalized;
   });
 
   pi.on("before_agent_start", (event, ctx) => {
@@ -353,6 +352,6 @@ export default function (pi: ExtensionAPI) {
     if (event.systemPrompt.some((section) => section.includes(MODE_MARKER))) return;
     const skill = findPotetoSkill(pi);
     if (!skill) return;
-    return { systemPrompt: [...event.systemPrompt, buildStickyPrompt(pi, skill)] };
+    return { systemPrompt: [...event.systemPrompt, buildStickyPrompt(skill)] };
   });
 }

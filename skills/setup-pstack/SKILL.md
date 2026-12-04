@@ -64,7 +64,7 @@ With per-call selection off, `task` and `scout` may also appear in `agentModelOv
 
 ### 6. Confirm
 
-Re-read `<agent dir>/config.yml` and confirm every `model:level` value and every bare `perCallModelAllow` value, then tell the user the routing applies to new subagent spawns and that re-running this skill updates it in place.
+Tell the user the routing applies to new subagent spawns and that re-running this skill updates it in place.
 
 ### 7. Hide this skill after setup
 

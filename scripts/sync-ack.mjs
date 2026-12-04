@@ -113,6 +113,20 @@ function readUpstreamTree(cursorDir, commit, sourcePath) {
   return entries;
 }
 
+function localSkillNamesOf(entries, sourcePrefix) {
+  return new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.rule === "local" &&
+          typeof entry.source === "string" &&
+          entry.source.startsWith(sourcePrefix),
+      )
+      .map((entry) => entry.source.slice(sourcePrefix.length).split("/")[0])
+      .filter(Boolean),
+  );
+}
+
 function replaceEntry(manifest, entry) {
   const index = manifest.entries.findIndex((candidate) => candidate.source === entry.source);
   if (index >= 0) manifest.entries[index] = entry;
@@ -424,8 +438,9 @@ export function ackUpstream({
     config.cursor.excludedSkills = [...excludedSkills]
       .filter((skill) => upstreamSkillNames.has(skill))
       .sort();
+    const localSkillNames = localSkillNamesOf(manifest.entries, sourcePrefix);
     config.cursor.adaptedSkills = [...adaptedSkills]
-      .filter((skill) => !excludedSkills.has(skill))
+      .filter((skill) => !excludedSkills.has(skill) && upstreamSkillNames.has(skill) && localSkillNames.has(skill))
       .sort();
     config.cursor.lastSyncedSha = pending.commit;
     validateAndWrite({
@@ -485,9 +500,16 @@ export function ackUpstream({
   config.cursor.excludedSkills = [...excludedSkills]
     .filter((skill) => upstreamSkillNames.has(skill))
     .sort();
-  config.cursor.adaptedSkills = [...adaptedSkills]
-    .filter((skill) => !excludedSkills.has(skill))
-    .sort();
+  if (adaptOnly) {
+    config.cursor.adaptedSkills = [...adaptedSkills]
+      .filter((skill) => !excludedSkills.has(skill))
+      .sort();
+  } else {
+    const localSkillNames = localSkillNamesOf(manifest.entries, sourcePrefix);
+    config.cursor.adaptedSkills = [...adaptedSkills]
+      .filter((skill) => !excludedSkills.has(skill) && upstreamSkillNames.has(skill) && localSkillNames.has(skill))
+      .sort();
+  }
   validateAndWrite({
     root: repositoryRoot,
     cursorDir: resolvedCursorDir,
