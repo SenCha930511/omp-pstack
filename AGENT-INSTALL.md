@@ -52,7 +52,7 @@ Verify:
 omp plugin list
 ```
 
-`omp-pstack` must be listed at 0.3.12 or newer.
+`omp-pstack` must be listed at 0.4.0 or newer.
 
 Only one runtime package named `omp-pstack` can exist in one OMP install scope.
 If another source is already installed, OMP reports a runtime package name

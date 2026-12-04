@@ -34,10 +34,10 @@ omp plugin install omp-pstack@sencha930511
 
 ```sh
 omp plugin install npm:omp-pstack
-omp plugin install npm:omp-pstack@0.3.12
+omp plugin install npm:omp-pstack@0.4.0
 ```
 
-The second npm command pins version 0.3.12.
+The second npm command pins version 0.4.0.
 
 ### Switch install sources
 
