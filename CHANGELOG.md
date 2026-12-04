@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 - 2026-12-04
+
+### Poteto Mode
+
+- Routed sticky tasks through the `/poteto-mode` command handler and `sendUserMessage`, keeping `/skill:`, `!`, `$`, and `/poteto-mode` prefixes literal while preserving image attachments and RPC tracking.
+- Added `/poteto-mode on`, `disable`, and `stop` aliases, `/poteto-mode status`, and user-override precedence for `poteto-mode`.
+- Removed `spawns: "*"` from `poteto-agent` so the parent chat owns every `task` spawn, matching Cursor `pstack`.
+
+### Skills
+
+- Synced upstream `aa9d1df`: added `/no-prose`, updated the Eval playbook controls, and added `/reframe` and `/no-prose` recipes in `poteto-help`.
+- Made multi-model `arena` and `swarm` panels conditional on `task.perCallModel` and `task.perCallModelAllow`, and removed extra non-Cursor prompt guards across skills and docs.
+
+### Packaging and sync
+
+- Excluded test helper and compile files from the npm package and expanded install proof checks.
+- Auto-syncs verbatim files inside adapted skills and prunes `adaptedSkills` when no localized files remain.
+
 ## 0.3.12 - 2026-12-04
 
 ### Poteto Mode
