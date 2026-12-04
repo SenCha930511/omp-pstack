@@ -10,6 +10,7 @@ import {
   localFileMode,
   readManifest,
   readSyncConfig,
+  removeLocalOnly,
   sortEntries,
   targetForSource,
   writeManifest,
@@ -112,10 +113,11 @@ function readUpstreamTree(cursorDir, commit, sourcePath) {
   return entries;
 }
 
-function replaceEntry(entries, entry) {
-  const index = entries.findIndex((candidate) => candidate.source === entry.source);
-  if (index >= 0) entries[index] = entry;
-  else entries.push(entry);
+function replaceEntry(manifest, entry) {
+  const index = manifest.entries.findIndex((candidate) => candidate.source === entry.source);
+  if (index >= 0) manifest.entries[index] = entry;
+  else manifest.entries.push(entry);
+  removeLocalOnly(manifest, entry.target);
 }
 
 function reanchorLocalized({ root, manifest, upstreamTree }) {
@@ -129,7 +131,7 @@ function reanchorLocalized({ root, manifest, upstreamTree }) {
     }
     const localBlob = gitBlobSha(fs.readFileSync(targetPath));
     if (localBlob === upstreamEntry.blob) {
-      replaceEntry(manifest.entries, {
+      replaceEntry(manifest, {
         source: entry.source,
         target: entry.target,
         blob: upstreamEntry.blob,
@@ -137,7 +139,7 @@ function reanchorLocalized({ root, manifest, upstreamTree }) {
         rule: "verbatim",
       });
     } else {
-      replaceEntry(manifest.entries, {
+      replaceEntry(manifest, {
         ...entry,
         blob: upstreamEntry.blob,
         mode: upstreamEntry.mode,
@@ -185,7 +187,7 @@ function reclassifySkill({
     const existing = manifest.entries.find((entry) => entry.source === source);
     const localBlob = gitBlobSha(fs.readFileSync(localPath));
     if (localBlob === upstreamEntry.blob) {
-      replaceEntry(manifest.entries, {
+      replaceEntry(manifest, {
         source,
         target,
         blob: upstreamEntry.blob,
@@ -197,7 +199,7 @@ function reclassifySkill({
     const finalReason = reason ?? existing?.reason;
     const finalTests = tests.length > 0 ? tests : existing?.tests ?? DEFAULT_TESTS;
     if (!finalReason) throw new Error(`local entry needs --reason: ${target}`);
-    replaceEntry(manifest.entries, {
+    replaceEntry(manifest, {
       source,
       target,
       blob: upstreamEntry.blob,
@@ -225,7 +227,7 @@ function excludeSkill({ root, manifest, skill, upstreamTree, sourcePrefix, reaso
     }
     const upstreamEntry = upstreamTree.get(source);
     const existing = manifest.entries.find((entry) => entry.source === source);
-    replaceEntry(manifest.entries, {
+    replaceEntry(manifest, {
       source,
       target,
       blob: upstreamEntry.blob,
@@ -252,6 +254,15 @@ function verifyPendingCopies({ root, pending }) {
       throw new Error(`pending copied file ${item.target} has mode ${mode}, expected ${item.mode}`);
     }
   }
+}
+
+function pruneLocalOnly({ root, manifest }) {
+  const entryTargets = new Set(manifest.entries.map((entry) => entry.target));
+  const kept = (manifest.localOnly ?? []).filter(
+    (item) => !entryTargets.has(item.target) && fs.existsSync(path.join(root, item.target)),
+  );
+  if (kept.length === 0) delete manifest.localOnly;
+  else manifest.localOnly = kept;
 }
 
 function validateAndWrite({ root, cursorDir, configPath, manifestPath, configBackup, manifestBackup, config, manifest }) {
@@ -308,6 +319,14 @@ export function ackUpstream({
     head,
     `${config.cursor.path.replace(/^\/+|\/+$/g, "")}/skills`,
   );
+  const upstreamSkillNames = new Set(
+    [...upstreamTree.keys()].map((source) => source.slice(sourcePrefix.length).split("/")[0]).filter(Boolean),
+  );
+  for (const entry of manifest.entries) {
+    if (entry.rule !== "excluded" || typeof entry.source !== "string") continue;
+    const skill = entry.source.slice(sourcePrefix.length).split("/")[0];
+    if (skill) excludedSkills.add(skill);
+  }
   const reasons = reason ? [reason] : [];
 
   let resolvedSkills = new Set(requested);
@@ -327,7 +346,7 @@ export function ackUpstream({
     }
     verifyPendingCopies({ root: repositoryRoot, pending });
     for (const item of pending.copiedVerbatim ?? []) {
-      replaceEntry(manifest.entries, {
+      replaceEntry(manifest, {
         source: item.source,
         target: item.target,
         blob: item.blob,
@@ -398,10 +417,13 @@ export function ackUpstream({
 
     reconcileRemoved({ root: repositoryRoot, manifest, upstreamTree, reason });
     reanchorLocalized({ root: repositoryRoot, manifest, upstreamTree });
+    pruneLocalOnly({ root: repositoryRoot, manifest });
     manifest.source = { ...manifest.source, commit: pending.commit, tree: pending.tree };
     delete manifest.pending;
     manifest.entries = sortEntries(manifest.entries);
-    config.cursor.excludedSkills = [...excludedSkills].sort();
+    config.cursor.excludedSkills = [...excludedSkills]
+      .filter((skill) => upstreamSkillNames.has(skill))
+      .sort();
     config.cursor.adaptedSkills = [...adaptedSkills]
       .filter((skill) => !excludedSkills.has(skill))
       .sort();
@@ -455,11 +477,14 @@ export function ackUpstream({
     }
     reconcileRemoved({ root: repositoryRoot, manifest, upstreamTree, reason });
     reanchorLocalized({ root: repositoryRoot, manifest, upstreamTree });
+    pruneLocalOnly({ root: repositoryRoot, manifest });
     manifest.source = { ...manifest.source, commit: head, tree };
     manifest.entries = sortEntries(manifest.entries);
     config.cursor.lastSyncedSha = head;
   }
-  config.cursor.excludedSkills = [...excludedSkills].sort();
+  config.cursor.excludedSkills = [...excludedSkills]
+    .filter((skill) => upstreamSkillNames.has(skill))
+    .sort();
   config.cursor.adaptedSkills = [...adaptedSkills]
     .filter((skill) => !excludedSkills.has(skill))
     .sort();

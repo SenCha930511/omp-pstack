@@ -185,7 +185,7 @@ Pick something real but small, and describe it the way you would describe it to 
 
 Watch the todo list. Its first items are the matched playbook's steps, the Feature playbook for this prompt.
 
-`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode on` is its alias, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it, with `/poteto-mode disable` and `/poteto-mode stop` as aliases. `/poteto-mode status` reports the current state. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
 
 The `omp --poteto-mode` startup flag is available since 0.3.12.
 

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import {
+  EXTRA_INPUTS,
   PROOF_COMMAND,
   PROOF_SCHEMA,
   canonicalPackageJsonHash,
@@ -35,13 +36,30 @@ function makeFixture({ packageJson, files, packageFiles, proof = {} } = {}) {
     ...packageJson,
   };
   fs.writeFileSync(path.join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
-  for (const [relative, content] of Object.entries(files ?? { "skills/a/SKILL.md": "a\n" })) {
+  fs.writeFileSync(
+    path.join(root, "package-lock.json"),
+    `${JSON.stringify(
+      {
+        packages: {
+          "node_modules/@oh-my-pi/pi-coding-agent": { version: "19.2.1" },
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  const sourceFiles = { ...(files ?? { "skills/a/SKILL.md": "a\n" }) };
+  for (const relative of EXTRA_INPUTS) {
+    if (sourceFiles[relative] === undefined) sourceFiles[relative] = `// ${relative}\n`;
+  }
+  for (const [relative, content] of Object.entries(sourceFiles)) {
     const target = path.join(root, relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
   }
   const packed = packageFiles ?? ["package.json", ...Object.keys(files ?? { "skills/a/SKILL.md": "a\n" })];
-  const inputs = packed
+  const inputPaths = [...new Set([...packed, ...EXTRA_INPUTS])].sort();
+  const inputs = inputPaths
     .map((relative) => ({
       path: relative,
       sha256:
@@ -79,6 +97,34 @@ test("accepts a bounded proof with matching inputs", () => {
   const fixture = makeFixture();
   const result = validateProof({ root: fixture.root, proof: fixture.proof, packageFiles: fixture.packed });
   assert.equal(result.ok, true, result.errors.join("\n"));
+});
+
+test("requires every extra proof input", () => {
+  const fixture = makeFixture();
+  const missing = validateProof({
+    root: fixture.root,
+    proof: {
+      ...fixture.proof,
+      inputs: fixture.proof.inputs.filter((input) => input.path !== EXTRA_INPUTS[0]),
+    },
+    packageFiles: fixture.packed,
+  });
+  assert.equal(missing.ok, false);
+  assert.ok(missing.errors.some((error) => error.includes(`missing proof input: ${EXTRA_INPUTS[0]}`)));
+});
+
+test("rejects host constraints that do not match the lockfile", () => {
+  const fixture = makeFixture();
+  const stale = validateProof({
+    root: fixture.root,
+    proof: {
+      ...fixture.proof,
+      hostConstraints: { ...fixture.proof.hostConstraints, expectedMajorMinor: "19.3" },
+    },
+    packageFiles: fixture.packed,
+  });
+  assert.equal(stale.ok, false);
+  assert.ok(stale.errors.some((error) => error.includes("hostConstraints does not match package-lock.json")));
 });
 
 test("rejects an unknown schema and a package version mismatch", () => {

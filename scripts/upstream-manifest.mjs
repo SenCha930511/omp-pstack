@@ -85,3 +85,10 @@ export function addLocalOnly(manifest, target, reason) {
   if (!list.some((item) => item.target === target)) list.push({ target, reason });
   manifest.localOnly = list.sort((a, b) => (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
 }
+
+export function removeLocalOnly(manifest, target) {
+  const list = Array.isArray(manifest.localOnly) ? manifest.localOnly : [];
+  const next = list.filter((item) => item.target !== target);
+  if (next.length === 0) delete manifest.localOnly;
+  else manifest.localOnly = next;
+}

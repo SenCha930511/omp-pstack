@@ -111,12 +111,12 @@ Four keys can keep a skill out of the session. Check all of them:
 If `includeSkills` is non-empty, ask the user which they want:
 
 - Clear the allowlist: delete the `includeSkills` block, or set it to `[]`.
-- Keep it and add all 58 pstack names. Not recommended: every upstream skill
+- Keep it and add all 59 pstack names. Not recommended: every upstream skill
   addition needs another edit.
 
 Explain the cost before editing. Clearing the allowlist also admits the user's
 other installed skills. By default `setup-pstack` is the only pstack skill in the
-model catalog; the other 57 stay hidden, so the prompt does not grow by 57
+model catalog; the other 58 stay hidden, so the prompt does not grow by 58
 entries. After it writes the routing, `setup-pstack` adds itself to
 `skills.manualSkills`, so the catalog drops it from the next session while
 `/skill:setup-pstack` keeps working.
@@ -156,8 +156,10 @@ loaded; check the four keys in step 4.
 ```
 
 One-shot. `/poteto-mode sticky` (or starting `omp --poteto-mode`) keeps it on
-across turns. `/poteto-mode off` stops it. The `--poteto-mode` startup flag is
-available since 0.3.12.
+across turns, and `/poteto-mode on` is its alias. `/poteto-mode off` stops it,
+with `/poteto-mode disable` and `/poteto-mode stop` as aliases.
+`/poteto-mode status` shows the current state. The `--poteto-mode` startup flag
+is available since 0.3.12.
 
 ## Troubleshooting
 

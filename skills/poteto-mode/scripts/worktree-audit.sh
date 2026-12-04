@@ -12,6 +12,8 @@
 #   merge into; pass -b when they differ.
 set -u
 
+command -v node >/dev/null 2>&1 || { echo "node is required for worktree-audit JSON parsing" >&2; exit 1; }
+
 base=""
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -62,80 +64,25 @@ fi
 
 # PR state by branch, normalized once to TSV (<head>\t#<number>/<state>).
 # Origin when its CLI can read this repo's PRs, otherwise gh. Empty when
-# neither can. Supports jq, node, or pure POSIX awk.
+# neither can.
 normalize_prs_tsv() {
 	local source_kind="$1"
-	if command -v jq >/dev/null 2>&1; then
-		if [ "$source_kind" = "origin" ]; then
-			jq -r '.[] | select(.headRef and .number and .status) | "\(.headRef)\t#\(.number)/\(.status | ascii_downcase)"' 2>/dev/null
-		else
-			jq -r '.[] | select(.headRefName and .number and .state) | "\(.headRefName)\t#\(.number)/\(.state | ascii_downcase)"' 2>/dev/null
-		fi
-		return $?
-	fi
-	if command -v node >/dev/null 2>&1; then
-		node -e '
-			const fs = require("node:fs");
-			const kind = process.argv[1];
-			try {
-				const items = JSON.parse(fs.readFileSync(0, "utf8"));
-				if (!Array.isArray(items)) process.exit(0);
-				for (const item of items) {
-					if (!item || typeof item !== "object") continue;
-					const head = kind === "origin" ? item.headRef : item.headRefName;
-					const st = kind === "origin" ? item.status : item.state;
-					if (typeof head === "string" && head && item.number != null && typeof st === "string" && st) {
-						console.log(`${head}\t#${item.number}/${st.toLowerCase()}`);
-					}
+	node -e '
+		const fs = require("node:fs");
+		const kind = process.argv[1];
+		try {
+			const items = JSON.parse(fs.readFileSync(0, "utf8"));
+			if (!Array.isArray(items)) process.exit(0);
+			for (const item of items) {
+				if (!item || typeof item !== "object") continue;
+				const head = kind === "origin" ? item.headRef : item.headRefName;
+				const st = kind === "origin" ? item.status : item.state;
+				if (typeof head === "string" && head && item.number != null && typeof st === "string" && st) {
+					console.log(`${head}\t#${item.number}/${st.toLowerCase()}`);
 				}
-			} catch {}
-		' "$source_kind" 2>/dev/null
-		return $?
-	fi
-	awk -v kind="$source_kind" '
-		BEGIN { RS = "}" }
-		function unescape_json(s,    out, i, ch, nx) {
-			out = ""
-			for (i = 1; i <= length(s); i++) {
-				ch = substr(s, i, 1)
-				if (ch == "\\" && i < length(s)) {
-					nx = substr(s, i + 1, 1)
-					if (nx == "\"" || nx == "\\" || nx == "/") { out = out nx; i++; continue }
-					if (nx == "t") { out = out "\t"; i++; continue }
-				}
-				out = out ch
 			}
-			return out
-		}
-		function extract_str(obj, key,    re, seg) {
-			re = "\"" key "\"[[:space:]]*:[[:space:]]*\"([^\"\\\\]|\\\\.)*\""
-			if (!match(obj, re)) return ""
-			seg = substr(obj, RSTART, RLENGTH)
-			sub("^\"" key "\"[[:space:]]*:[[:space:]]*\"", "", seg)
-			sub(/"$/, "", seg)
-			return unescape_json(seg)
-		}
-		function extract_num(obj,    re, seg) {
-			re = "\"number\"[[:space:]]*:[[:space:]]*[0-9]+"
-			if (!match(obj, re)) return ""
-			seg = substr(obj, RSTART, RLENGTH)
-			sub(/^"number"[[:space:]]*:[[:space:]]*/, "", seg)
-			return seg
-		}
-		{
-			num = extract_num($0)
-			if (kind == "origin") {
-				head = extract_str($0, "headRef")
-				st = tolower(extract_str($0, "status"))
-			} else {
-				head = extract_str($0, "headRefName")
-				st = tolower(extract_str($0, "state"))
-			}
-			if (head != "" && num != "" && st != "") {
-				print head "\t#" num "/" st
-			}
-		}
-	' 2>/dev/null
+		} catch {}
+	' "$source_kind" 2>/dev/null
 }
 
 prs=$(mktemp)
@@ -160,87 +107,23 @@ fi
 # for privacy unless explicitly listed in additionalDirectories.
 extract_session_dirs() {
 	local tf="$1"
-	if command -v jq >/dev/null 2>&1; then
-		head -n 10 "$tf" 2>/dev/null | jq -Rnr '
-			first(inputs | fromjson? | select(type == "object" and .type == "session"))
-			| [(.cwd // empty), ((.additionalDirectories // [])[]?)]
-			| .[]
-		' 2>/dev/null
-		return $?
-	fi
-	if command -v node >/dev/null 2>&1; then
-		head -n 10 "$tf" 2>/dev/null | node -e '
-			const fs = require("node:fs");
-			const lines = fs.readFileSync(0, "utf8").split(/\r?\n/);
-			for (const line of lines) {
-				if (!line) continue;
-				try {
-					const obj = JSON.parse(line);
-					if (obj && typeof obj === "object" && obj.type === "session") {
-						if (typeof obj.cwd === "string" && obj.cwd) console.log(obj.cwd);
-						if (Array.isArray(obj.additionalDirectories)) {
-							for (const dir of obj.additionalDirectories) {
-								if (typeof dir === "string" && dir) console.log(dir);
-							}
+	head -n 10 "$tf" 2>/dev/null | node -e '
+		const fs = require("node:fs");
+		const lines = fs.readFileSync(0, "utf8").split(/\r?\n/);
+		for (const line of lines) {
+			if (!line) continue;
+			try {
+				const obj = JSON.parse(line);
+				if (obj && typeof obj === "object" && obj.type === "session") {
+					if (typeof obj.cwd === "string" && obj.cwd) console.log(obj.cwd);
+					if (Array.isArray(obj.additionalDirectories)) {
+						for (const dir of obj.additionalDirectories) {
+							if (typeof dir === "string" && dir) console.log(dir);
 						}
-						break;
 					}
-				} catch {}
-			}
-		' 2>/dev/null
-		return $?
-	fi
-	head -n 10 "$tf" 2>/dev/null | awk '
-		function unescape_json(s,    out, i, ch, nx) {
-			out = ""
-			for (i = 1; i <= length(s); i++) {
-				ch = substr(s, i, 1)
-				if (ch == "\\" && i < length(s)) {
-					nx = substr(s, i + 1, 1)
-					if (nx == "\"" || nx == "\\" || nx == "/") { out = out nx; i++; continue }
-					if (nx == "t") { out = out "\t"; i++; continue }
+					break;
 				}
-				out = out ch
-			}
-			return out
-		}
-		function print_json_strings(rest,    pos, raw, i, ch, prev, endpos) {
-			pos = 1
-			while (match(substr(rest, pos), /"/)) {
-				pos += RSTART
-				raw = ""
-				prev = ""
-				endpos = 0
-				for (i = pos; i <= length(rest); i++) {
-					ch = substr(rest, i, 1)
-					if (ch == "\"" && prev != "\\") {
-						endpos = i
-						break
-					}
-					raw = raw ch
-					if (ch == "\\" && prev == "\\") prev = ""
-					else prev = ch
-				}
-				if (endpos == 0) break
-				if (raw != "") print unescape_json(raw)
-				pos = endpos + 1
-			}
-		}
-		/"type"[[:space:]]*:[[:space:]]*"session"/ {
-			line = $0
-			if (match(line, /"cwd"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*"/)) {
-				cwd_seg = substr(line, RSTART, RLENGTH)
-				sub(/^"cwd"[[:space:]]*:[[:space:]]*"/, "", cwd_seg)
-				sub(/"$/, "", cwd_seg)
-				if (cwd_seg != "") print unescape_json(cwd_seg)
-			}
-			if (match(line, /"additionalDirectories"[[:space:]]*:[[:space:]]*\[[^\]]*\]/)) {
-				arr_seg = substr(line, RSTART, RLENGTH)
-				sub(/^"additionalDirectories"[[:space:]]*:[[:space:]]*\[/, "", arr_seg)
-				sub(/\]$/, "", arr_seg)
-				print_json_strings(arr_seg)
-			}
-			exit
+			} catch {}
 		}
 	' 2>/dev/null
 }

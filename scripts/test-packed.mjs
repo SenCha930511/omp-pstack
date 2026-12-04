@@ -41,6 +41,8 @@ function isForbiddenPath(file) {
   if (file.startsWith("proofs/")) return true;
   if (file.startsWith("skills/statechart/scripts/test/")) return true;
   if (file.startsWith("skills/") && file.endsWith(".test.ts")) return true;
+  if (file.startsWith("skills/") && file.endsWith(".test-helper.ts")) return true;
+  if (file.startsWith("skills/") && file.endsWith(".compile.ts")) return true;
   if (file.startsWith("node_modules/") || file.includes("/node_modules/")) return true;
   if (file === ".DS_Store" || file.endsWith("/.DS_Store")) return true;
   if (file.endsWith(".tgz")) return true;

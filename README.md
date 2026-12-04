@@ -5,7 +5,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](package.json)
 [![OMP plugin](https://img.shields.io/badge/OMP-plugin-7c3aed)](https://github.com/SenCha930511/omp-pstack)
-[![skills](https://img.shields.io/badge/skills-58-2ea44f)](skills/)
+[![skills](https://img.shields.io/badge/skills-59-2ea44f)](skills/)
 [![GitHub stars](https://img.shields.io/github/stars/SenCha930511/omp-pstack)](https://github.com/SenCha930511/omp-pstack/stargazers)
 
 pstack skills, Poteto Mode, and the bundled `poteto-agent` / `comment-sicko`
@@ -98,13 +98,18 @@ If you are an agent installing this for a user, follow
 matches the task to a playbook, copies its steps into the `todo` list, and
 delegates through omp's `task` tool.
 
-Use `/poteto-mode sticky` to keep the workflow on every later turn, or
-`/poteto-mode sticky <task>` to enable sticky mode and run `<task>` right away,
-and `/poteto-mode off` to stop it. `/poteto-mode status` shows the current state,
-and `omp --poteto-mode` starts a session with sticky mode enabled.
+Use `/poteto-mode sticky` (or its alias `/poteto-mode on`) to keep the workflow
+on every later turn, or `/poteto-mode sticky <task>` to enable sticky mode and
+run `<task>` right away, and `/poteto-mode off` (aliases `/poteto-mode disable`
+and `/poteto-mode stop`) to stop it. `/poteto-mode status` shows the current
+state, and `omp --poteto-mode` starts a session with sticky mode enabled.
 `/skill:poteto-mode` remains omp's native one-shot skill command and does not
 enable sticky mode. `/skill:<name>` works in interactive and RPC sessions, and
 in print mode on omp 19.4+.
+
+ACP and print-mode command handlers do not receive image attachments, so
+`/poteto-mode <task>` with images is text-only there. Use an interactive or RPC
+session when the one-shot needs an image.
 
 The `--poteto-mode` startup flag is available since 0.3.12.
 
@@ -112,6 +117,7 @@ Other entry points:
 
 ```text
 /skill:no-comments        review comments with comment-sicko
+/skill:no-prose           audit agent-facing prose
 /skill:setup-pstack       configure per-agent model routing
 /skill:poteto-help        pick a skill or debug a run
 ```
@@ -122,17 +128,18 @@ default empty allowlist loads them all.
 
 ## What's included
 
-- 58 skills under `skills/`, adapted from upstream, including `reframe`. They are
-  registered; 57 are hidden from the model catalog and `setup-pstack` starts
-  visible, then hides itself after it writes the routing.
+- 59 skills under `skills/`, adapted from upstream, including `reframe` and
+  `no-prose`. They are registered; 58 are hidden from the model catalog and
+  `setup-pstack` starts visible, then hides itself after it writes the routing.
 - `agents/poteto-agent.md` and `agents/comment-sicko.md`. omp discovers them
   from the plugin's `agents/` directory; no role pack is needed. `poteto-agent`
   autoloads `poteto-mode` and can spawn its own subagents; `comment-sicko`
   deletes bad comments with `edit` and inspects git history with `bash`, and
   cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
-  `/poteto-mode sticky [task]`, `/poteto-mode off`, and `--poteto-mode`. Sticky
-  adds a system-prompt pointer to the skill URL; off stops the pointer.
+  `/poteto-mode sticky [task]` (alias `on`), `/poteto-mode off` (aliases
+  `disable` and `stop`), `/poteto-mode status`, and `--poteto-mode`. Sticky adds
+  a system-prompt pointer to the skill URL; off stops the pointer.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
 branching, or navigating the session tree restores sticky state from that
@@ -198,8 +205,9 @@ task:
 ```
 
 The models must also be granted through a configured chat role or an agent's
-frontmatter `model`. Do not put an agent used by a panel in
-`task.agentModelOverrides`; a per-call `model` and an override conflict.
+frontmatter `model`. A per-call `model` is separate from
+`task.agentModelOverrides`; when both target the same agent, OMP reports the
+conflict.
 
 Without per-call selection, every seat uses the agent's configured model.
 

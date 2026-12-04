@@ -25,6 +25,8 @@
     "!skills/**/node_modules/**",
     "!skills/statechart/scripts/test/**",
     "!skills/**/*.test.ts",
+    "!skills/**/*.test-helper.ts",
+    "!skills/**/*.compile.ts",
     "agents/",
     "AGENT-INSTALL.md",
     "README.md",
