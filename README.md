@@ -55,7 +55,7 @@ omp plugin install omp-pstack@sencha930511
 omp plugin install npm:omp-pstack
 ```
 
-To pin the npm version, use `omp plugin install npm:omp-pstack@0.4.0`.
+To pin the npm version, use `omp plugin install npm:omp-pstack@0.4.1`.
 
 ### Switching install sources
 
