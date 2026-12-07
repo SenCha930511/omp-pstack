@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
 import { test } from "node:test";
@@ -137,9 +137,9 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   assert.match(text, /\/poteto-mode sticky \[task\]/);
   assert.match(text, /\/poteto-mode off/);
   assert.match(text, /\/poteto-mode status/);
-  assert.match(text, /\/poteto-mode on/);
-  assert.match(text, /\/poteto-mode disable/);
-  assert.match(text, /\/poteto-mode stop/);
+  assert.doesNotMatch(text, /\/poteto-mode on\b/);
+  assert.doesNotMatch(text, /\/poteto-mode disable\b/);
+  assert.doesNotMatch(text, /\/poteto-mode stop\b/);
   assert.match(text, /\[`no-prose`\]\(\.\.\/no-prose\/SKILL\.md\)/);
   assert.match(text, /omp plugin install omp-pstack@omp-pstack/);
   assert.match(text, /omp plugin install omp-pstack@sencha930511/);
@@ -234,8 +234,9 @@ test("how and arena use scout, interrogate uses task", () => {
 
   const interrogate = readFileSync(join(skillsDir, "interrogate", "SKILL.md"), "utf8");
   const fanOut = interrogate.match(/## Fan out\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
-  assert.match(fanOut, /agent: "task"/);
+  assert.doesNotMatch(fanOut, /agent:\s*"task"/);
   assert.doesNotMatch(fanOut, /poteto-agent/);
+  assert.match(fanOut, /Omit `agent`/);
 });
 
 test("arena and swarm pass per-call models when enabled", () => {
@@ -244,7 +245,7 @@ test("arena and swarm pass per-call models when enabled", () => {
   const arenaPhaseC = arena.match(/## Phase C: Cross-judge\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
   assert.doesNotMatch(arenaPhaseA, /task\.agentModelOverrides/);
   assert.match(arenaPhaseA, /task\.perCallModel/);
-  assert.match(arenaPhaseA, /task\.perCallModelAllow/);
+  assert.match(arenaPhaseA, /narrowed by `task\.perCallModelAllow` if set/);
   assert.doesNotMatch(arenaPhaseC, /task\.agentModelOverrides/);
   assert.match(arenaPhaseC, /task\.perCallModel/);
   assert.match(arenaPhaseC, /rubric/);
@@ -253,9 +254,11 @@ test("arena and swarm pass per-call models when enabled", () => {
 
   const swarm = readFileSync(join(skillsDir, "swarm", "SKILL.md"), "utf8");
   const swarmPhaseA = swarm.match(/## Phase A: Frame\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
+  const swarmPhaseB = swarm.match(/## Phase B: Fan out\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
   assert.doesNotMatch(swarmPhaseA, /task\.agentModelOverrides/);
   assert.match(swarmPhaseA, /task\.perCallModel/);
-  assert.match(swarmPhaseA, /task\.perCallModelAllow/);
+  assert.match(swarmPhaseA, /narrowed by `task\.perCallModelAllow` if set/);
+  assert.match(swarmPhaseB, /task\.isolation\.apply/);
 });
 
 test("worktree-cleanup and autopilot-full use omp session state", () => {
@@ -314,12 +317,11 @@ test("agents use only supported omp frontmatter fields", () => {
 
   const sicko = readFileSync(join(agentsDir, "comment-sicko.md"), "utf8");
   assert.doesNotMatch(sicko, /\r?\nspawns:/);
-  const toolsLine = sicko.match(/\r?\ntools:\s*(.+)\r?\n/);
-  assert.ok(toolsLine, "comment-sicko: missing tools");
-  const tools = toolsLine[1].split(",").map((tool) => tool.trim());
-  assert.deepEqual(tools, ["read", "grep", "glob", "edit", "bash"]);
-  assert.doesNotMatch(toolsLine[1], /\b(task|write)\b/);
-  assert.match(sicko, /\r?\nreadSummarize:\s*false\r?\n/);
+  assert.doesNotMatch(sicko, /\r?\ntools:/);
+  assert.match(frontmatterOf(sicko), /\r?\nreadSummarize:\s*false\s*(\r?\n|$)/);
+
+  const showMe = readFileSync(join(skillsDir, "show-me-your-work", "SKILL.md"), "utf8");
+  assert.doesNotMatch(showMe, /cross-model requirement cannot be met/);
 });
 
 test("skills do not keep stale porting paths", () => {
@@ -381,13 +383,13 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     const realRepo = git(["rev-parse", "--show-toplevel"], repo);
     const realWt = git(["rev-parse", "--show-toplevel"], wt);
     const realWtOpenPr = git(["rev-parse", "--show-toplevel"], wtOpenPr);
-    const titleSlot = (title) =>
+    const titleSlot = (title, pad = "   ") =>
       `${JSON.stringify({
         type: "title",
         v: 1,
         title,
         updatedAt: "2026-11-27T00:00:00.000Z",
-        pad: "   ",
+        pad,
       })}\n`;
 
     const activeSession = join(sessionsDir, "active.jsonl");
@@ -433,6 +435,7 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
 
     const noRgPath = buildFilteredPath(["rg"]);
     const noRgJqPath = buildFilteredPath(["rg", "jq"]);
+    const withRgPath = buildFilteredPath(["gh"]);
     const script = join(root, "skills", "poteto-mode", "scripts", "worktree-audit.sh");
     const runAudit = (envPath) =>
       execFileSync("bash", [script, "-b", "origin/main", repo], {
@@ -510,6 +513,98 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     );
     const legacyRow = runAudit(noRgJqPath).split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
     assert.equal(legacyRow?.split("\t")[7], "verify-recent-chat", `legacy line-1 header must remain supported: ${legacyRow}`);
+
+    const ompAgentDir = join(dir, "omp-agent");
+    const encodeLegacy = (p) => `--${p.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
+    const mainBucket = join(ompAgentDir, "sessions", encodeLegacy(realRepo));
+    const wtBucket = join(ompAgentDir, "sessions", encodeLegacy(realWt));
+    const foreignBucket = join(ompAgentDir, "sessions", encodeLegacy("/tmp/unrelated-project"));
+    mkdirSync(mainBucket, { recursive: true });
+    mkdirSync(wtBucket, { recursive: true });
+    mkdirSync(foreignBucket, { recursive: true });
+    const mainBucketSession = join(mainBucket, "main.jsonl");
+    writeFileSync(
+      mainBucketSession,
+      `${titleSlot("main")}${JSON.stringify({ type: "session", version: 3, id: "main", cwd: realRepo })}\n`,
+    );
+    writeFileSync(
+      join(wtBucket, "wt.jsonl"),
+      `${titleSlot("wt")}${JSON.stringify({ type: "session", version: 3, id: "wt", cwd: realWt })}\n{"tool":"bash","cwd":"${realWt}/src"}\n`,
+    );
+    writeFileSync(
+      join(foreignBucket, "foreign.jsonl"),
+      `${titleSlot("foreign")}${JSON.stringify({ type: "session", version: 3, id: "foreign", cwd: "/tmp/unrelated-project" })}\n{"cwd":"${realWt}/src"}\n`,
+    );
+
+    const siblingBucketOutput = execFileSync("bash", [script, "-b", "origin/main", repo], {
+      env: {
+        ...process.env,
+        PATH: noRgJqPath,
+        PI_CODING_AGENT_DIR: ompAgentDir,
+        PI_SESSION_FILE: mainBucketSession,
+      },
+      encoding: "utf8",
+    });
+    const siblingBucketRow = siblingBucketOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(
+      siblingBucketRow?.split("\t")[7],
+      "verify-recent-chat",
+      `sibling worktree bucket under sessions/ must be scanned: ${siblingBucketRow}`,
+    );
+
+    rmSync(join(wtBucket, "wt.jsonl"));
+    const nestedCwd = join(realWt, "sub");
+    const tmpRelative = relative(realpathSync(tmpdir()), nestedCwd);
+    const nestedBucket = join(ompAgentDir, "sessions", `-tmp${tmpRelative.replace(/[/\\:]/g, "-")}`);
+    mkdirSync(nestedBucket, { recursive: true });
+    writeFileSync(
+      join(nestedBucket, "nested.jsonl"),
+      `${titleSlot("nested", "x".repeat(16385))}${JSON.stringify({ type: "session", version: 3, id: "nested", cwd: join(realWt, "sub") })}\n{"tool":"bash","cwd":"${realWt}/sub/src"}\n`,
+    );
+    const nestedBucketOutput = execFileSync("bash", [script, "-b", "origin/main", repo], {
+      env: {
+        ...process.env,
+        PATH: noRgJqPath,
+        PI_CODING_AGENT_DIR: ompAgentDir,
+        PI_SESSION_FILE: mainBucketSession,
+      },
+      encoding: "utf8",
+    });
+    const nestedBucketRow = nestedBucketOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(
+      nestedBucketRow?.split("\t")[7],
+      "verify-recent-chat",
+      `subdirectory session in a nested bucket must be read past the 16 KiB header budget: ${nestedBucketRow}`,
+    );
+
+    const nestedRgOutput = execFileSync("bash", [script, "-b", "origin/main", repo], {
+      env: {
+        ...process.env,
+        PATH: withRgPath,
+        PI_CODING_AGENT_DIR: ompAgentDir,
+        PI_SESSION_FILE: mainBucketSession,
+      },
+      encoding: "utf8",
+    });
+    const nestedRgRow = nestedRgOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(
+      nestedRgRow?.split("\t")[7],
+      "verify-recent-chat",
+      `rg path must also find the nested bucket session: ${nestedRgRow}`,
+    );
+
+    const unsetEnv = { ...process.env, PATH: noRgJqPath, PI_CODING_AGENT_DIR: ompAgentDir };
+    delete unsetEnv.PI_SESSION_FILE;
+    const unsetSessionOutput = execFileSync("bash", [script, "-b", "origin/main", repo], {
+      env: unsetEnv,
+      encoding: "utf8",
+    });
+    const unsetSessionRow = unsetSessionOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.equal(
+      unsetSessionRow?.split("\t")[7],
+      "verify-recent-chat",
+      `unset PI_SESSION_FILE should scan repo buckets under agentDir/sessions: ${unsetSessionRow}`,
+    );
   } finally {
     for (const d of cleanBins) rmSync(d, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });

@@ -9,7 +9,7 @@
   "inputs": [
     {
       "path": "AGENT-INSTALL.md",
-      "sha256": "ef7efcc956021a906af8e5674bf75857f4dd4eab0eb5c50f5fdef79b45250625"
+      "sha256": "1d62d133884e9269efbd35efb6cfb168ce78a27b106a04ecfbca53771c00b0db"
     },
     {
       "path": "LICENSE",
@@ -21,19 +21,19 @@
     },
     {
       "path": "README.md",
-      "sha256": "16930cca7b51b23461ac4e2b12a538b86fc0ac6e2d006708cd7441f3455af347"
+      "sha256": "0141fa0f6c2c74cf163d287246bfd832a0246184cd146e30b9b1e356176f96e3"
     },
     {
       "path": "agents/comment-sicko.md",
-      "sha256": "a4ee6e391738060781d35777c7f7a0f02f0f68bb447c9950b97edc6e10092960"
+      "sha256": "d31aba4b4e0167eebb045f2af9e9416d464177256186f06482cf7d086325f9bd"
     },
     {
       "path": "agents/poteto-agent.md",
-      "sha256": "29025cf7a4c5bbf7c1aa93c1d06f7b133ac910eebe0657b9675d197e2d6a1136"
+      "sha256": "5f22bc93f9a411d985b2128d8feb88ce0a590681c5d6cc77241c8be89ad76b05"
     },
     {
       "path": "extensions/pstack/index.ts",
-      "sha256": "fbd0084a2dae4c61da2f52ffab82200245378912f4772bd89bd6565836190284"
+      "sha256": "5d6342eeb9caec86ffb4a3e582c67ef763c270a2d5cab5bad989fb0cc64fe755"
     },
     {
       "path": "package.json",
@@ -65,7 +65,7 @@
     },
     {
       "path": "scripts/verify-install.mjs",
-      "sha256": "e7abdd088e0b47b7d6d7a362f04bce8fa5384f08e352299341e4918cd3dc49fc"
+      "sha256": "d7e57e553bccff7c84427afbb7e70a6ff14e767e41f60f519f804ee812a12032"
     },
     {
       "path": "skills/architect/SKILL.md",
@@ -73,11 +73,11 @@
     },
     {
       "path": "skills/arena/SKILL.md",
-      "sha256": "65cac106d00e349326ec069d415fa4956748a20caa2daf7641c67c137e36f996"
+      "sha256": "e7b27ef5c67f021d72ce923941f3495c4cd690985de9abbcefd20c8467b71698"
     },
     {
       "path": "skills/automate-me/SKILL.md",
-      "sha256": "f18f9733956257e338057949c45ff3cb1756d860282b2e9aa4066bc154165a1e"
+      "sha256": "8aaa7201de3231dfb16c8d08454a3d07250fa0441c4418d6f81b15c9b09a4567"
     },
     {
       "path": "skills/benchmark-checklist/SKILL.md",
@@ -101,7 +101,7 @@
     },
     {
       "path": "skills/create-verification-skill/SKILL.md",
-      "sha256": "1e93160369905f64940e8720d4dd23d4e84f147c8d70172564f708be375373b1"
+      "sha256": "6b9ca8b8ac62167fdb759a07ab6b12a45f279f80209d002b9af37bc6bdb20181"
     },
     {
       "path": "skills/create-verification-skill/references/feature-map-example/README.md",
@@ -129,15 +129,15 @@
     },
     {
       "path": "skills/interrogate/SKILL.md",
-      "sha256": "2a9f5373f1fc20cc1d45751d6204ba7c14b08429ae7be484b559e9fd994135d8"
+      "sha256": "d782c6cafc102ea4e1d9596178dda99bbae5170639f7c56aca0009dc4dbbdc29"
     },
     {
       "path": "skills/ketchup-video/SKILL.md",
-      "sha256": "35f48fc5ef368ec22b272dd6128bbb6e7b7d7598632d5e34e49e267f58442849"
+      "sha256": "bd589b8d245cb54c13074026c386a522eb84b9055c2cdf5ca2edef20dbb6977b"
     },
     {
       "path": "skills/ketchup/SKILL.md",
-      "sha256": "0254bc750c8c837dfc0e1b78855873fd70aa8dd0a189ab0803e218db62ab66ed"
+      "sha256": "c85e9233f19df765a4fab210e27d644e7427d1f4e7cdca1440da6e4d9cdc6f53"
     },
     {
       "path": "skills/maintain-formal-verification-skill/SKILL.md",
@@ -145,7 +145,7 @@
     },
     {
       "path": "skills/maintain-verification-skill/SKILL.md",
-      "sha256": "283b45dc87f6a410ebfc7ed8ff2b346d78fcec4c0dfa0cdf7c822a1cda4df706"
+      "sha256": "cfb175a9e2e4f1560057e574243f895ed13def378fd4d2f322ad2c427bc7bd3a"
     },
     {
       "path": "skills/no-comments/SKILL.md",
@@ -157,7 +157,7 @@
     },
     {
       "path": "skills/poteto-help/SKILL.md",
-      "sha256": "f72cb4b404a4eacce4359caf5dc073298a6232ccac2e330ad21c4cf9ece86c4e"
+      "sha256": "5fd53e4b582347c2468653d2dc5cf4f60f33cfaef53a8519a6e12af06e8f938e"
     },
     {
       "path": "skills/poteto-help/references/prompting.md",
@@ -169,7 +169,7 @@
     },
     {
       "path": "skills/poteto-mode/SKILL.md",
-      "sha256": "c3a5b46d382aca8f8f29ad14d91a1b0f4d48f9080df26fcd308509e51adef05f"
+      "sha256": "d2b8f63b98f76c527ae4c00d2a576e54f2c6dc896b9065b24242256937306a21"
     },
     {
       "path": "skills/poteto-mode/playbooks/authoring-a-skill.md",
@@ -181,7 +181,7 @@
     },
     {
       "path": "skills/poteto-mode/playbooks/autopilot-full.md",
-      "sha256": "9bffe1833a4ff82c86e614be09f69426022f14185ed05af865dc38eedf85d49c"
+      "sha256": "be63269e63318be0be401c828bb44dfbe4494ae314b518f30ad5bea474fd34b2"
     },
     {
       "path": "skills/poteto-mode/playbooks/autopilot-stack.md",
@@ -217,7 +217,7 @@
     },
     {
       "path": "skills/poteto-mode/playbooks/opening-a-pr.md",
-      "sha256": "2971ec000c2dc9ec3917ae97369c051245d3741bdb17f47cbc3e942cc35177d6"
+      "sha256": "98c447f931ed0ffecad13ef861a3a92383f2d48a1f1063e8ba0aa1506d83533f"
     },
     {
       "path": "skills/poteto-mode/playbooks/pause-safely.md",
@@ -257,7 +257,7 @@
     },
     {
       "path": "skills/poteto-mode/playbooks/worktree-cleanup.md",
-      "sha256": "8be2730d79c035fdec0994a3f5b7f99bbdd7e8935d4248ea4e9253f6ca289e95"
+      "sha256": "fb78b2fb0ee4df2cfc7213f0953eb54d7595728488fedb05a46cbbfb2840a291"
     },
     {
       "path": "skills/poteto-mode/references/bugbot-triage.md",
@@ -305,7 +305,7 @@
     },
     {
       "path": "skills/poteto-mode/scripts/worktree-audit.sh",
-      "sha256": "91e06bf90d92743ab68d57a8f6ed8333feb5d092ad0a1cf54e6fabab064fd361"
+      "sha256": "101f26133c2e636fb4e8cc99ff76556be562bb63c354176b800a7e2dfc30de55"
     },
     {
       "path": "skills/poteto-mode/worker.md",
@@ -421,7 +421,7 @@
     },
     {
       "path": "skills/setup-pstack/SKILL.md",
-      "sha256": "d8cae7ad4f336091b4a71456e944790c191dab0911b892b003a07b7f56fbf941"
+      "sha256": "6e0da81c09da6a43d649622666eaaee65aedd2c8917c095e9793c82beb565e72"
     },
     {
       "path": "skills/sharpen/SKILL.md",
@@ -429,7 +429,7 @@
     },
     {
       "path": "skills/show-me-your-work/SKILL.md",
-      "sha256": "a768ea25203dd2c30672b341962f8b4fbe8960b6c3642667df4d8712ca8cf36d"
+      "sha256": "2b9f9ee2119dfa79ef5123a0c97e197c03aede63819222e189ac5f968f863049"
     },
     {
       "path": "skills/show-me-your-work/references/decision-log-template.tsv",
@@ -661,7 +661,7 @@
     },
     {
       "path": "skills/swarm/SKILL.md",
-      "sha256": "4597e78b53a6d53e3a3e2d14cf84538f76a16a34472faa287cfd43c40824672f"
+      "sha256": "f8f0378bf54e9e5123bf18c295398b72eddbd90c472390ffd45e5de1c2ece0d7"
     },
     {
       "path": "skills/tdd/SKILL.md",

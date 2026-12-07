@@ -9,10 +9,10 @@ const MODE_MARKER = "[PSTACK POTETO MODE]";
 const STATUS_TEXT = "pstack: poteto mode";
 
 const USAGE = [
-  "/poteto-mode <task>              one-shot",
-  "/poteto-mode sticky|on [task]    keep Poteto Mode on across turns (and optionally run a task)",
-  "/poteto-mode off|disable|stop    stop sticky mode",
-  "/poteto-mode status              show sticky state",
+  "/poteto-mode <task>          one-shot",
+  "/poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)",
+  "/poteto-mode off             stop sticky mode",
+  "/poteto-mode status          show sticky state",
 ].join("\n");
 
 type AttachedImages = NonNullable<InputEvent["images"]>;
@@ -41,8 +41,8 @@ function parsePotetoCommand(rawArgs: string): ParsedCommand {
   const trimmed = rawArgs.trim();
   if (trimmed === "") return { kind: "usage" };
   if (trimmed === "status") return { kind: "status" };
-  if (trimmed === "off" || trimmed === "disable" || trimmed === "stop") return { kind: "off" };
-  const stickyMatch = /^(?:sticky|on)(?:\s+([\s\S]*))?$/.exec(trimmed);
+  if (trimmed === "off") return { kind: "off" };
+  const stickyMatch = /^sticky(?:\s+([\s\S]*))?$/.exec(trimmed);
   if (stickyMatch) {
     const task = stickyMatch[1]?.trim();
     return task ? { kind: "sticky", task } : { kind: "sticky" };
@@ -87,20 +87,11 @@ function skillUrl(skill: Skill): string {
   return `skill://${skill.name}`;
 }
 
-function skillUrlRule(): string {
-  return `A pstack skill's URL is skill://${PACKAGE_NAME}/<name> when OMP's skill list names ${PACKAGE_NAME}/<name>, and skill://<name> otherwise. A file inside it is that URL followed by /<path>.`;
-}
-
-function scriptRule(skill: Skill): string {
-  return `To run a bundled script, use realpath ${skillUrl(skill)} from the repository working directory; do not cd into the skill directory.`;
-}
-
 function buildStickyPrompt(skill: Skill): string {
   return [
     MODE_MARKER,
     `Poteto Mode is active for this session. Before your next action, read ${skillUrl(skill)} in full and follow it. Do not re-read it on later turns unless it changes, the conversation was compacted, or the skill body is no longer in context.`,
-    `Use the skill URL, not the plugin install path. ${scriptRule(skill)}`,
-    skillUrlRule(),
+    "Use the skill URL, not the plugin install path.",
   ].join("\n");
 }
 
@@ -113,9 +104,7 @@ export default function (pi: ExtensionAPI) {
       ctx.ui.notify(message, type);
       return;
     }
-    const isError = type === "warning" || type === "error";
-    const stream = isError || ctx.mode !== "print" ? process.stderr : process.stdout;
-    stream.write(`${message}\n`);
+    process.stderr.write(`${message}\n`);
   }
 
   function applyMode(ctx: ExtensionContext, enabled: boolean): void {
@@ -275,7 +264,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerCommand("poteto-mode", {
     description: "Run Poteto Mode for one task, or manage sticky mode.",
     getArgumentCompletions: (prefix) =>
-      ["sticky", "on", "off", "disable", "stop", "status"]
+      ["sticky", "off", "status"]
         .filter((value) => value.startsWith(prefix))
         .map((value) => ({ value, label: value })),
     handler: async (args, ctx) => {

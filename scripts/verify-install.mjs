@@ -46,6 +46,7 @@ console.log(JSON.stringify({
     spawns: agent.spawns ?? null,
     autoloadSkills: agent.autoloadSkills ?? null,
     tools: agent.tools ?? null,
+    readSummarize: agent.readSummarize ?? null,
   })),
   extensionPaths,
   extensionCount: loaded.extensions.length,
@@ -151,12 +152,8 @@ export async function verifyInstall({
     const commentSicko = observed.agents.find((agent) => agent.name === "comment-sicko");
     assert.ok(commentSicko, "discovery missed comment-sicko");
     assert.equal(commentSicko.spawns, null, "comment-sicko must not declare spawns");
-    for (const tool of ["read", "grep", "glob", "edit", "bash"]) {
-      assert.ok(commentSicko.tools?.includes(tool), `comment-sicko must include ${tool}`);
-    }
-    for (const tool of ["ls", "task", "write"]) {
-      assert.ok(!commentSicko.tools?.includes(tool), `comment-sicko must not include ${tool}`);
-    }
+    assert.equal(commentSicko.tools, null, "comment-sicko must not declare a tools restriction");
+    assert.equal(commentSicko.readSummarize, false, "comment-sicko must disable read summarization");
 
     assert.deepEqual(observed.extensionErrors, [], `extension load errors: ${JSON.stringify(observed.extensionErrors)}`);
     assert.ok(observed.extensionCount > 0, "no extension loaded");

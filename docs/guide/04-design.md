@@ -38,7 +38,7 @@ flowchart LR
     H --> I[Verify]
 ```
 
-The panel comes from your `/skill:setup-pstack` configuration, and you can adjust it per task. Per-call model selection requires `task.perCallModel: "on"` and the models in `task.perCallModelAllow`. Without it, every seat uses the agent's configured model. Ask for more candidates when the decision matters, fewer when it does not:
+The panel comes from your `/skill:setup-pstack` configuration, and you can adjust it per task. Per-call model selection requires `task.perCallModel: "on"`, and `task.perCallModelAllow` can optionally narrow which granted models are allowed. Without per-call selection, every seat uses the agent's configured model. Ask for more candidates when the decision matters, fewer when it does not:
 
 ```text
 /skill:arena this, 5 candidates. the cache key format is expensive to change later.
@@ -60,7 +60,7 @@ Reach for it when parallelism buys coverage or lets independent checks race. `/s
 /skill:interrogate the whole branch, but skeptically. no nitpicks unless it's an actual bug or regression.
 ```
 
-[`interrogate`](../../skills/interrogate/SKILL.md) gives the change and its intent to adversaries on the configured models, and each tries to break it with a run against the real code. It spawns them with `agent: "task"`. When `task.perCallModel` is on and `task` has no override, each adversary can take a different model from the panel. Adversaries find different failures. A finding survives only when rerunning its command shows a failure that breaks the intent. The report lists every verified finding with the adversaries that found it, then what each adversary dropped and why, and applies nothing.
+[`interrogate`](../../skills/interrogate/SKILL.md) gives the change and its intent to adversaries on the configured models, and each tries to break it with a run against the real code. It omits `agent` so each adversary runs as OMP's default `task` worker. When `task.perCallModel` is on and `task` has no override, each adversary can take a different model from the panel. Adversaries find different failures. A finding survives only when rerunning its command shows a failure that breaks the intent. The report lists every verified finding with the adversaries that found it, then what each adversary dropped and why, and applies nothing.
 
 Read the Dropped list too. You can override the verdict.
 

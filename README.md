@@ -98,11 +98,10 @@ If you are an agent installing this for a user, follow
 matches the task to a playbook, copies its steps into the `todo` list, and
 delegates through omp's `task` tool.
 
-Use `/poteto-mode sticky` (or its alias `/poteto-mode on`) to keep the workflow
-on every later turn, or `/poteto-mode sticky <task>` to enable sticky mode and
-run `<task>` right away, and `/poteto-mode off` (aliases `/poteto-mode disable`
-and `/poteto-mode stop`) to stop it. `/poteto-mode status` shows the current
-state, and `omp --poteto-mode` starts a session with sticky mode enabled.
+Use `/poteto-mode sticky` to keep the workflow on every later turn, or
+`/poteto-mode sticky <task>` to enable sticky mode and run `<task>` right away,
+and `/poteto-mode off` to stop it. `/poteto-mode status` shows the current state,
+and `omp --poteto-mode` starts a session with sticky mode enabled.
 `/skill:poteto-mode` remains omp's native one-shot skill command and does not
 enable sticky mode. `/skill:<name>` works in interactive and RPC sessions, and
 in print mode on omp 19.4+.
@@ -134,12 +133,11 @@ default empty allowlist loads them all.
 - `agents/poteto-agent.md` and `agents/comment-sicko.md`. omp discovers them
   from the plugin's `agents/` directory; no role pack is needed. `poteto-agent`
   autoloads `poteto-mode` and cannot spawn its own subagents; `comment-sicko`
-  deletes bad comments with `edit` and inspects git history with `bash`, and
-  cannot spawn.
+  removes bad comments and flags workarounds, and cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
-  `/poteto-mode sticky [task]` (alias `on`), `/poteto-mode off` (aliases
-  `disable` and `stop`), `/poteto-mode status`, and `--poteto-mode`. Sticky adds
-  a system-prompt pointer to the skill URL; off stops the pointer.
+  `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status`, and
+  `--poteto-mode`. Sticky adds a system-prompt pointer to the skill URL; off
+  stops the pointer.
 
 Poteto Mode is scoped to the session that enabled it. Switching sessions,
 branching, or navigating the session tree restores sticky state from that
@@ -198,16 +196,19 @@ requires omp's per-call model selection:
 ```yaml
 task:
   perCallModel: "on"
+  # Optional allowlist to narrow which granted models per-call callers may pick:
   perCallModelAllow:
     - anthropic/claude-opus-5.5
     - openai/gpt-5.4
     - anthropic/claude-sonnet-5.5
 ```
 
-The models must also be granted through a configured chat role or an agent's
-frontmatter `model`. A per-call `model` is separate from
-`task.agentModelOverrides`; when both target the same agent, OMP reports the
-conflict.
+Per-call models must be granted by a chat role configured outside project
+settings, the selected agent's frontmatter `model` when that agent is bundled or
+user-level, or the parent session's model. `task.perCallModelAllow` is optional
+narrowing, not a requirement to enable `perCallModel`. A per-call `model` is
+separate from `task.agentModelOverrides`. When both target the same agent, OMP
+reports the conflict.
 
 Without per-call selection, every seat uses the agent's configured model.
 
