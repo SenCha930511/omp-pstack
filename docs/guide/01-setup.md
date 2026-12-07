@@ -144,7 +144,7 @@ omp resolves a subagent model in this order:
 
 An unconfigured agent inherits the parent model. omp has no special `inherit` value. Leave the agent out of the mapping to inherit.
 
-For the panel skills, `/skill:swarm`, `/skill:arena`, and `/skill:interrogate`, setup can enable per-call model selection:
+For the panel skills, `/skill:swarm`, `/skill:arena`, and `/skill:interrogate`, setup can enable per-call model selection (with optional `task.perCallModelAllow` narrowing):
 
 ```yaml
 task:
@@ -154,7 +154,7 @@ task:
     - openai/gpt-5.4
 ```
 
-Those models must also be granted through a configured chat role or an agent's frontmatter `model`. Without per-call selection, every seat uses the agent's configured model. Do not put an agent used by a panel in `task.agentModelOverrides`, because a per-call `model` and an override conflict.
+Per-call models must be granted by a chat role configured outside project settings, the selected agent's frontmatter `model` when that agent is bundled or user-level, or the parent session's model. `task.perCallModelAllow` is optional narrowing. Without per-call selection, every seat uses the agent's configured model. Do not put an agent used by a panel in `task.agentModelOverrides`, because a per-call `model` and an override conflict.
 
 Setup can also enable `task.isolation.enabled: true`, which lets parallel code-editing subagents run in separate copy-on-write worktrees when a brief passes `isolated: true`.
 
@@ -185,7 +185,7 @@ Pick something real but small, and describe it the way you would describe it to 
 
 Watch the todo list. Its first items are the matched playbook's steps, the Feature playbook for this prompt.
 
-`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode on` is its alias, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it, with `/poteto-mode disable` and `/poteto-mode stop` as aliases. `/poteto-mode status` reports the current state. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
+`/poteto-mode <task>` is one-shot. It affects this message only. `/poteto-mode sticky` keeps the workflow on every later turn in the session, `/poteto-mode sticky <task>` enables sticky mode and runs `<task>` right away, `omp --poteto-mode` starts a session with sticky mode on, and `/poteto-mode off` stops it. `/poteto-mode status` reports the current state. `/skill:poteto-mode` is omp's native one-shot skill command and does not enable sticky mode.
 
 The `omp --poteto-mode` startup flag is available since 0.3.12.
 

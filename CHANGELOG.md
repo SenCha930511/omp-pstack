@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Removed the undocumented `/poteto-mode on`, `disable`, and `stop` aliases so those words route as one-shot tasks.
+- Worktree audit now scans every OMP session bucket, so a chat started in a worktree subdirectory still marks that worktree.
+
 ## 0.4.0 - 2026-12-04
 
 ### Poteto Mode

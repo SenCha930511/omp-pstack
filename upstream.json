@@ -20,7 +20,7 @@
       "blob": "e908a7c6221cdb06d381b4621e265745955d4b2d",
       "mode": "100644",
       "rule": "local",
-      "reason": "Replaced Cursor model-rule slugs and cloud/background spawns with omp task panel models, per-call model gating, and local subagents.",
+      "reason": "Replaced Cursor model-rule slugs and cloud/background spawns with omp task panel models, optional per-call allowlist narrowing, and local subagents.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -85,7 +85,7 @@
       "blob": "140d033a001e8d27acd14b06004506c43053b199",
       "mode": "100644",
       "rule": "local",
-      "reason": "Moved generated verification skills from .cursor/skills to omp .omp/skills and switched command references to /skill:.",
+      "reason": "Keeps the upstream trigger phrase in the description and uses /skill: links and .omp/skills paths in the body instead of Cursor slash commands.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -146,7 +146,7 @@
       "blob": "169f5b478f4cb53a4c5ab6046576034b4b07cfe8",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses omp task agents and per-call panel models instead of generalPurpose and Cursor role rules.",
+      "reason": "Uses omp's default task worker (omitting agent) and per-call panel models instead of generalPurpose and Cursor role rules.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -157,7 +157,7 @@
       "blob": "c0c614288dea9f413a418064d7e7d37791dd9e5e",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses the ketchup skill by name and /skill: command syntax instead of Cursor slash commands.",
+      "reason": "Keeps the upstream trigger phrase in the description and names the ketchup skill with a relative link instead of Cursor slash commands.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -231,7 +231,7 @@
       "blob": "62d7b73db5306800761025fd969cac52354ac6b6",
       "mode": "100644",
       "rule": "local",
-      "reason": "Rewritten for omp installation, /skill: commands, task model routing, and omp plugin cache paths; removed Cursor and Claude Code install paths.",
+      "reason": "Adapted for omp installation, /skill: commands, task model routing, sticky mode, and omp plugin cache paths while keeping guide links.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -264,7 +264,7 @@
       "blob": "82a1941713eb18905b93f7c5b2004664f6722898",
       "mode": "100644",
       "rule": "local",
-      "reason": "Adapted the operating contract to omp task batching, agent/model routing, todo, and the /poteto-mode sticky commands. Uses skill URLs, the active TypeScript skill, and realpath for bundled scripts.",
+      "reason": "Adapted the operating contract to omp task batching, agent/model routing, todo, and diff slop-stripping. Uses skill URLs, the active TypeScript skill, and realpath for bundled scripts.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -297,7 +297,7 @@
       "blob": "be91d5ac4108da00f1a9626d7af9892b2a2361eb",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses omp task batches, session state, and decision logs instead of Cursor VM and root-store wording.",
+      "reason": "Uses omp task batches, session state, diff slop-stripping, and decision logs instead of Cursor VM and root-store wording.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -384,7 +384,7 @@
       "blob": "e7367ed4cc37c48caafcc1b20d1a66146e22976c",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses omp gh/CLI conventions and /skill: syntax instead of Cursor commands.",
+      "reason": "Replaces Cursor /deslop command with diff slop-stripping.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -615,7 +615,7 @@
       "blob": "47e08919d7b08c32923a7bdaaa70b17ca708f5f6",
       "mode": "100755",
       "rule": "local",
-      "reason": "Rewritten for omp session transcripts, additionalDirectories, and Node-only JSON parsing while keeping title-first headers.",
+      "reason": "Rewritten for single-pass Node scanning of omp session transcripts and per-worktree buckets, additionalDirectories, and Node-only JSON parsing while keeping title-first headers.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -834,7 +834,7 @@
       "blob": "7358536071ed21b257da26adc1aec452c3d46466",
       "mode": "100644",
       "rule": "local",
-      "reason": "Writes omp task.agentModelOverrides and perCallModel routing instead of a Cursor model rule. Resolves the active agent directory for named profiles.",
+      "reason": "Writes omp task.agentModelOverrides and perCallModel routing (with optional perCallModelAllow) instead of a Cursor model rule. Resolves the active agent directory for named profiles.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -852,7 +852,7 @@
       "blob": "bf64d5de06efce56152c4a6030a084213c69b228",
       "mode": "100644",
       "rule": "local",
-      "reason": "Reads omp session files and history:// instead of Cursor agent-transcripts, routes cross-model trail audit to scout or task because omp's reviewer is diff-review specialized, and notes the example is illustration only.",
+      "reason": "Reads omp session files and history:// instead of Cursor agent-transcripts and routes cross-model trail audit to scout or task because omp's reviewer is diff-review specialized.",
       "tests": [
         "tests/skills.test.mjs"
       ]
@@ -4367,7 +4367,7 @@
       "blob": "cf1deb77e2c7b83f9bda0551430ea166bf062977",
       "mode": "100644",
       "rule": "local",
-      "reason": "Uses omp task batches and configured panel models instead of Cursor cloud subagents and role rules.",
+      "reason": "Uses omp task batches, configured panel models, and worktree/task.isolation.apply rules instead of Cursor cloud subagents and role rules.",
       "tests": [
         "tests/skills.test.mjs"
       ]

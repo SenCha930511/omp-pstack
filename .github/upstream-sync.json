@@ -10,11 +10,15 @@
     "adaptedSkills": [
       "arena",
       "automate-me",
+      "benchmark-checklist",
+      "create-formal-verification-skill",
       "create-verification-skill",
+      "figure-it-out",
       "how",
       "interrogate",
       "ketchup",
       "ketchup-video",
+      "maintain-formal-verification-skill",
       "maintain-verification-skill",
       "no-comments",
       "no-prose",
@@ -24,8 +28,10 @@
       "reflect",
       "setup-pstack",
       "show-me-your-work",
+      "statechart",
       "swarm",
-      "teach"
+      "teach",
+      "typescript-best-practices"
     ]
   }
 }

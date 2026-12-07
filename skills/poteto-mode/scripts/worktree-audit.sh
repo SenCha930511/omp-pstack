@@ -97,84 +97,171 @@ fi
 [ -f "$prs" ] || : > "$prs"
 
 # OMP exposes PI_SESSION_FILE, whose directory may be a per-project bucket or a
-# shared --session-dir. Recent OMP versions write a fixed-width title slot
-# ({"type":"title",...}) on line 1 followed by the session header on line 2
-# (older sessions have the session header on line 1). Scan the first lines of
-# each candidate transcript for its SessionHeader and restrict matches strictly
-# to transcripts whose cwd or additionalDirectories is inside a repo worktree,
+# shared --session-dir. Scan every bucket under the sessions root and keep only
+# transcripts whose cwd or additionalDirectories is inside a repo worktree,
 # matching upstream Cursor's per-repo isolation. Foreign sibling projects and
 # shared parent directories (such as $HOME or workspace folders) stay excluded
 # for privacy unless explicitly listed in additionalDirectories.
-extract_session_dirs() {
-	local tf="$1"
-	head -n 10 "$tf" 2>/dev/null | node -e '
+collect_repo_transcripts() {
+	local session_file="${PI_SESSION_FILE:-}"
+	local profile="${OMP_PROFILE:-${PI_PROFILE:-}}"
+	local agent_dir="${PI_CODING_AGENT_DIR:-}"
+	if [ -z "$agent_dir" ]; then
+		if [ -n "$profile" ]; then
+			agent_dir="$HOME/.omp/profiles/$profile/agent"
+		else
+			agent_dir="$HOME/.omp/agent"
+		fi
+	fi
+	local default_sessions_root="${agent_dir%/}/sessions"
+	node -e '
 		const fs = require("node:fs");
-		const lines = fs.readFileSync(0, "utf8").split(/\r?\n/);
-		for (const line of lines) {
-			if (!line) continue;
+		const path = require("node:path");
+
+		const sessionFile = process.argv[1] || "";
+		const defaultSessionsRoot = process.argv[2] || "";
+		const rawRoots = process.argv.slice(3).filter(Boolean);
+
+		const stripSlash = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
+		const safeRealpath = (p) => {
 			try {
-				const obj = JSON.parse(line);
-				if (obj && typeof obj === "object" && obj.type === "session") {
-					if (typeof obj.cwd === "string" && obj.cwd) console.log(obj.cwd);
-					if (Array.isArray(obj.additionalDirectories)) {
-						for (const dir of obj.additionalDirectories) {
-							if (typeof dir === "string" && dir) console.log(dir);
-						}
-					}
-					break;
+				return stripSlash(fs.realpathSync(p));
+			} catch {
+				return stripSlash(path.resolve(p));
+			}
+		};
+
+		const repoRoots = [];
+		const seenRoot = new Set();
+		for (const raw of rawRoots) {
+			for (const cand of [stripSlash(path.resolve(raw)), safeRealpath(raw)]) {
+				if (cand && !seenRoot.has(cand)) {
+					seenRoot.add(cand);
+					repoRoots.push(cand);
 				}
+			}
+		}
+
+		const candidateDirs = new Set();
+		const addIfDir = (dir) => {
+			try {
+				if (dir && fs.statSync(dir).isDirectory()) candidateDirs.add(dir);
+			} catch {}
+		};
+
+		let hasSessionFile = false;
+		if (sessionFile) {
+			try {
+				hasSessionFile = fs.statSync(sessionFile).isFile();
 			} catch {}
 		}
-	' 2>/dev/null
+
+		if (hasSessionFile) {
+			const dir = path.dirname(sessionFile);
+			addIfDir(dir);
+			const parent = path.dirname(dir);
+			if (path.basename(parent) === "sessions") addIfDir(parent);
+		} else {
+			addIfDir(defaultSessionsRoot);
+		}
+
+		const walkJsonl = (dir, out) => {
+			let entries;
+			try {
+				entries = fs.readdirSync(dir, { withFileTypes: true });
+			} catch {
+				return;
+			}
+			for (const entry of entries) {
+				const full = path.join(dir, entry.name);
+				if (entry.isDirectory()) walkJsonl(full, out);
+				else if (entry.isFile() && entry.name.endsWith(".jsonl")) out.push(full);
+			}
+		};
+
+		const readSessionDirs = (tf) => {
+			let fd;
+			try {
+				fd = fs.openSync(tf, "r");
+				for (const limit of [16384, 1048576]) {
+					const buf = Buffer.alloc(limit);
+					const bytes = fs.readSync(fd, buf, 0, buf.length, 0);
+					if (bytes <= 0) return [];
+					for (const line of buf.toString("utf8", 0, bytes).split(/\r?\n/)) {
+						if (!line) continue;
+						let obj;
+						try {
+							obj = JSON.parse(line);
+						} catch {
+							continue;
+						}
+						if (obj && typeof obj === "object" && obj.type === "session") {
+							const dirs = [];
+							if (typeof obj.cwd === "string" && obj.cwd) dirs.push(obj.cwd);
+							if (Array.isArray(obj.additionalDirectories)) {
+								for (const d of obj.additionalDirectories) {
+									if (typeof d === "string" && d) dirs.push(d);
+								}
+							}
+							return dirs;
+						}
+					}
+				}
+			} catch {
+				return [];
+			} finally {
+				if (fd !== undefined) {
+					try {
+						fs.closeSync(fd);
+					} catch {}
+				}
+			}
+			return [];
+		};
+
+		const matchesRepo = (dir) => {
+			const candidates = [stripSlash(path.resolve(dir))];
+			try {
+				if (fs.statSync(dir).isDirectory()) candidates.push(safeRealpath(dir));
+			} catch {}
+			for (const d of candidates) {
+				for (const r of repoRoots) {
+					if (d === r || d.startsWith(`${r}/`) || d.startsWith(`${r}\\`)) return true;
+				}
+			}
+			return false;
+		};
+
+		const files = [];
+		for (const dir of candidateDirs) walkJsonl(dir, files);
+		const seenFiles = new Set();
+		for (const tf of files) {
+			const canonicalFile = safeRealpath(tf);
+			if (seenFiles.has(canonicalFile)) continue;
+			seenFiles.add(canonicalFile);
+			if (hasSessionFile && tf === sessionFile) {
+				console.log(tf);
+				continue;
+			}
+			const dirs = readSessionDirs(tf);
+			if (dirs.some(matchesRepo)) console.log(tf);
+		}
+	' "$session_file" "$default_sessions_root" "${repo_roots[@]}" 2>/dev/null
 }
 
-transcript_belongs_to_repo() {
-	local tf="$1"
-	[ "$tf" = "$session_file" ] && return 0
-	local dirs d resolved r
-	dirs=$(extract_session_dirs "$tf") || return 1
-	[ -n "$dirs" ] || return 1
-	while IFS= read -r d; do
-		[ -n "$d" ] || continue
-		resolved="$d"
-		if [ -d "$d" ]; then
-			resolved=$(cd "$d" 2>/dev/null && pwd -P) || resolved="$d"
-		fi
-		[ "$d" != "/" ] && d="${d%/}"
-		[ "$resolved" != "/" ] && resolved="${resolved%/}"
-		for r in "${repo_roots[@]}"; do
-			if [ "$d" = "$r" ] || [[ "$d" == "$r/"* ]] || [ "$resolved" = "$r" ] || [[ "$resolved" == "$r/"* ]]; then
-				return 0
-			fi
-		done
-	done <<< "$dirs"
-	return 1
-}
-
-session_file="${PI_SESSION_FILE:-}"
 repo_transcripts=()
-if [ -n "$session_file" ] && [ -f "$session_file" ]; then
-	sessions_dir=$(dirname "$session_file")
-	if [ -d "$sessions_dir" ]; then
-		while IFS= read -r tf; do
-			[ -n "$tf" ] || continue
-			if transcript_belongs_to_repo "$tf"; then
-				repo_transcripts+=("$tf")
-			fi
-		done < <(find "$sessions_dir" -type f -name '*.jsonl' 2>/dev/null)
-	else
-		repo_transcripts+=("$session_file")
-	fi
-fi
+while IFS= read -r tf; do
+	[ -n "$tf" ] && repo_transcripts+=("$tf")
+done < <(collect_repo_transcripts)
 now=$(date +%s)
 
 find_matching_transcripts() {
 	local wt="$1"
 	[ "${#repo_transcripts[@]}" -gt 0 ] || return 0
 	if command -v rg >/dev/null 2>&1; then
-		rg -l -F -e "${wt}/" -e "${wt}\"" -- "${repo_transcripts[@]}" 2>/dev/null
+		printf '%s\0' "${repo_transcripts[@]}" | xargs -0 rg -l -F -e "${wt}/" -e "${wt}\"" -- 2>/dev/null
 	else
-		grep -l -F -e "${wt}/" -e "${wt}\"" -- "${repo_transcripts[@]}" 2>/dev/null
+		printf '%s\0' "${repo_transcripts[@]}" | xargs -0 grep -l -F -e "${wt}/" -e "${wt}\"" -- 2>/dev/null
 	fi
 }
 

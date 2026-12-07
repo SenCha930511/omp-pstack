@@ -156,10 +156,8 @@ loaded; check the four keys in step 4.
 ```
 
 One-shot. `/poteto-mode sticky` (or starting `omp --poteto-mode`) keeps it on
-across turns, and `/poteto-mode on` is its alias. `/poteto-mode off` stops it,
-with `/poteto-mode disable` and `/poteto-mode stop` as aliases.
-`/poteto-mode status` shows the current state. The `--poteto-mode` startup flag
-is available since 0.3.12.
+across turns, and `/poteto-mode off` stops it. `/poteto-mode status` shows the
+current state. The `--poteto-mode` startup flag is available since 0.3.12.
 
 ## Troubleshooting
 

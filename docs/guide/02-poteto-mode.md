@@ -35,16 +35,13 @@ The `--poteto-mode` startup flag is available since 0.3.12.
 omp --poteto-mode           start session with Poteto Mode sticky on
 /poteto-mode <task>          one-shot
 /poteto-mode sticky [task]   keep Poteto Mode on across turns (and optionally run a task)
-/poteto-mode on [task]       alias for sticky
 /poteto-mode off             stop sticky mode
-/poteto-mode disable         alias for off
-/poteto-mode stop            alias for off
 /poteto-mode status          show sticky state
 ```
 
 The plugin's extension registers `/poteto-mode` and the `--poteto-mode` startup flag. Sticky mode adds a system-prompt pointer to the skill URL, and omp rebuilds the system prompt every turn, so compaction cannot drop it while `/skill:poteto-mode` stays one-shot. `/skill:<name>` is the form for interactive and RPC sessions, and for print mode on omp 19.4+.
 
-`/poteto-mode <task>` is one-shot. It loads the full skill for that message and fades as the chat moves on. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends, and `/poteto-mode on` is its alias. `/poteto-mode sticky <task>` turns sticky on and runs `<task>` right away. `/poteto-mode off` stops it, with `/poteto-mode disable` and `/poteto-mode stop` as aliases, and `/poteto-mode status` reports whether sticky is enabled.
+`/poteto-mode <task>` is one-shot. It loads the full skill for that message and fades as the chat moves on. `/poteto-mode sticky` keeps the workflow on every later turn until the session ends. `/poteto-mode sticky <task>` turns sticky on and runs `<task>` right away. `/poteto-mode off` stops it, and `/poteto-mode status` reports whether sticky is enabled.
 
 ACP and print-mode command handlers do not receive image attachments, so a one-shot with images is text-only there. Use an interactive or RPC session when the one-shot needs an image.
 

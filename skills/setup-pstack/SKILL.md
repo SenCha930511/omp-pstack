@@ -1,6 +1,6 @@
 ---
 name: setup-pstack
-description: Configure which models pstack uses per agent on omp and offer to generate a project verification skill. Detects your available models and writes omp's task model routing. Use for /skill:setup-pstack, "configure pstack models", "pstack budget", or first-run pstack setup.
+description: Configure which models pstack uses per agent on omp and offer to generate a project verification skill. Detects your available models and writes omp's task model routing. Use for /setup-pstack, "configure pstack models", "pstack budget", or first-run pstack setup.
 ---
 
 # Setup pstack
@@ -31,17 +31,17 @@ Show every pstack agent with its model and thinking level. Write the pair as `mo
 - `scout` (read-only investigator)
 - `reviewer` (review specialist)
 
-To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"` plus the chosen models in `task.perCallModelAllow`. When it is on, do not put `task`, `scout`, or any other panel agent in `task.agentModelOverrides`; a per-call model and an override on the same agent conflict. When it is off, you may map those agents. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
+To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"`, and optionally `task.perCallModelAllow` to narrow the allowed list. When it is on, do not put `task`, `scout`, or any other panel agent in `task.agentModelOverrides`; a per-call model and an override on the same agent conflict. When it is off, you may map those agents. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
 
 ### 4. Validate
 
-Every model written must be in the detected set. `task.perCallModelAllow` takes bare `provider/model-id` values without `:level`; those values must match the detected model IDs exactly. Every model must also be granted through a configured chat role (`modelRoles`) or an agent frontmatter `model`, and confirmed available with `/models`. If a chosen model is not available, stop and ask again.
+Every model written must be in the detected set. `task.perCallModelAllow` is optional and takes bare `provider/model-id` values without `:level`; when set, those values must match the detected model IDs exactly. When `task.perCallModel` is on, grant each per-call model through a chat role configured outside project settings (`modelRoles`), the selected agent's frontmatter `model` when that agent is bundled or user-level, or the parent session's model. Confirm the model is available with `/models`. This grant is not required for `task.agentModelOverrides`. If a chosen model is not available, stop and ask again.
 
 ### 5. Write the routing
 
 Write the agreed mapping with `task.agentModelOverrides` in `<agent dir>/config.yml`. The values may include a `:level` suffix. Do not edit plugin agent frontmatter for this.
 
-When enabling per-call model selection for panels, write `task.perCallModel: "on"` and `task.perCallModelAllow` in `<agent dir>/config.yml`, and grant any chosen model not already covered by a role or agent frontmatter under `modelRoles`:
+When enabling per-call model selection for panels, write `task.perCallModel: "on"` (and `task.perCallModelAllow` if narrowing the list) in `<agent dir>/config.yml`, and grant any chosen per-call model not already covered by a role or agent frontmatter under `modelRoles`:
 
 ```yaml
 modelRoles:
