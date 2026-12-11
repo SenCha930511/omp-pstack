@@ -764,7 +764,7 @@
   },
   "hostConstraints": {
     "source": "package-lock.json",
-    "expectedMajorMinor": "19.2",
+    "expectedMajorMinor": "19.4",
     "informationalOnly": true
   },
   "channels": [
