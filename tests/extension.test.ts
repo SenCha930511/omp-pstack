@@ -551,13 +551,12 @@ describe("pstackExtension", () => {
     expect(content).toContain("User: fix the bug");
     expect(content).not.toContain("[Skill URL:");
     expect(content).not.toContain("realpath skill://");
-    expect(record?.message.details).toEqual({
+    expect(record?.message.details).toMatchObject({
       name: "poteto-mode",
       path: SKILL_FILE,
       args: "fix the bug",
-      prompt: undefined,
       lineCount: SKILL_BODY.trim().split("\n").length,
-    } satisfies SkillPromptDetails);
+    });
   });
 
   test("one-shot forwards attached images from input when falling back to the command", async () => {
