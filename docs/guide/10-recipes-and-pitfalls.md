@@ -173,7 +173,7 @@ To watch the catch-up instead, run [`/skill:ketchup-video`](../../skills/ketchup
 - **Correcting the same mistake by hand.** A correction in chat helps one run. `/skill:correct` fixes the repo so no later run repeats it.
 - **Using `/skill:arena` for coverage.** `/skill:arena` repeats one design or code brief, then picks a base and grafts the best parts. `/skill:swarm` partitions slices or declared race arms and aggregates one report.
 - **Accepting every review comment.** Bots and humans both file real catches and noise in one list. `/skill:interrogate` keeps only the findings a rerun proves and lists what it dropped and why, and you can override either way.
-- **Treating `inherit-parent` as a model value.** omp has no special inherit value. Leave the agent out of `task.agentModelOverrides` and it runs on the parent model.
+- **Treating `inherit-parent` as a model value.** omp has no special inherit value. An agent left out of `task.agentModelOverrides` uses its frontmatter `model` or role, then the parent model. Only an agent with no override and no frontmatter model or role inherits the parent. `scout` and `reviewer` use `smol` and `slow` by default.
 - **Reporting success off a green build.** A build proves it compiles. Ask for the real command, flow, stored value, or profile, and expect the evidence in the reply.
 - **Writing a `SKILL.md` freehand.** Route it through the [Authoring or modifying a skill playbook](../../skills/poteto-mode/playbooks/authoring-a-skill.md) so validation and review happen.
 

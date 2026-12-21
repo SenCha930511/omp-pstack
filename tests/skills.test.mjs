@@ -616,21 +616,44 @@ test("watch-pr bootstrap uses a writable cache and re-execs with NODE_PATH", { s
       .update("\0")
       .update(readFileSync(join(scripts, "bun.lock")))
       .digest("hex");
-    const cacheRoot = join(dir, "cache");
-    const cacheDir = join(cacheRoot, "omp-pstack", "poteto-mode-tools", key);
-    mkdirSync(join(cacheDir, "node_modules", "commander"), { recursive: true });
-    writeFileSync(join(cacheDir, "node_modules", "commander", "package.json"), "{}\n");
-    writeFileSync(join(cacheDir, ".poteto-mode-tools-install-key"), `${key}\n`);
+    const writeCache = (cacheRoot) => {
+      const cacheDir = join(cacheRoot, "omp-pstack", "poteto-mode-tools", key);
+      const commanderDir = join(cacheDir, "node_modules", "commander");
+      mkdirSync(commanderDir, { recursive: true });
+      writeFileSync(
+        join(commanderDir, "package.json"),
+        `${JSON.stringify({ name: "commander", version: "0.0.0", type: "module", main: "index.js", exports: "./index.js" })}\n`,
+      );
+      writeFileSync(join(commanderDir, "index.js"), "export const fakeCommander = true;\n");
+      writeFileSync(join(cacheDir, ".poteto-mode-tools-install-key"), `${key}\n`);
+      return cacheDir;
+    };
     const probe = join(dir, "probe.ts");
     writeFileSync(
       probe,
-      `import { ensureDependenciesInstalled } from ${JSON.stringify(join(scripts, "bootstrap.ts"))};\nensureDependenciesInstalled();\nconsole.log(process.env.NODE_PATH ?? "");\n`,
+      `import { ensureDependenciesInstalled } from ${JSON.stringify(join(scripts, "bootstrap.ts"))};\nif (process.env.FAKE_WIN32 === "1") Object.defineProperty(process, "platform", { value: "win32" });\nensureDependenciesInstalled();\nconst commander = await import("commander");\nconsole.log(JSON.stringify({ nodePath: process.env.NODE_PATH ?? "", fakeCommander: commander.fakeCommander ?? false }));\n`,
     );
-    const output = execFileSync("bun", [probe], {
-      env: { ...process.env, XDG_CACHE_HOME: cacheRoot, NODE_PATH: "" },
-      encoding: "utf8",
-    }).trim();
-    assert.equal(output, join(cacheDir, "node_modules"));
+    const bunOptions = [process.env.BUN_OPTIONS, "--no-install"].filter(Boolean).join(" ");
+    const runProbe = (envOverrides, unset = []) => {
+      const env = { ...process.env, NODE_PATH: "", BUN_OPTIONS: bunOptions, ...envOverrides };
+      for (const name of unset) delete env[name];
+      const output = execFileSync("bun", [probe], { env, encoding: "utf8" }).trim();
+      return JSON.parse(output);
+    };
+
+    const cacheRoot = join(dir, "cache");
+    const cacheDir = writeCache(cacheRoot);
+    assert.deepEqual(runProbe({ XDG_CACHE_HOME: cacheRoot }, ["LOCALAPPDATA", "FAKE_WIN32"]), {
+      nodePath: join(cacheDir, "node_modules"),
+      fakeCommander: true,
+    });
+
+    const localAppData = join(dir, "local-app-data");
+    const winCacheDir = writeCache(localAppData);
+    assert.deepEqual(runProbe({ LOCALAPPDATA: localAppData, FAKE_WIN32: "1" }, ["XDG_CACHE_HOME"]), {
+      nodePath: join(winCacheDir, "node_modules"),
+      fakeCommander: true,
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
