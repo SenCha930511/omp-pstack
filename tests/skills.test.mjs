@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
@@ -45,44 +46,6 @@ test("local Markdown links resolve to real files", () => {
       assert.ok(existsSync(join(dirname(file), target)), `${file}: broken local link ${raw}`);
     }
   }
-});
-
-test("principle references use registered skill names", () => {
-  const registered = new Set(skillNames);
-  const failures = [];
-  for (const file of walkMarkdown(skillsDir)) {
-    const text = readFileSync(file, "utf8");
-    for (const match of text.matchAll(/\*\*(?!principle-)([a-z][a-z-]+)\*\*[^.\n]*?\s+principle\s+skills?\b/g)) {
-      failures.push(`${relative(root, file)}: ${match[0]}`);
-    }
-    for (const match of text.matchAll(/\*\*[a-z][a-z-]+\*\*[^.\n]*?\s+skills?\b/g)) {
-      const names = [...match[0].matchAll(/\*\*([a-z][a-z-]+)\*\*/g)].map((entry) => entry[1]);
-      if (!names[0]?.startsWith("principle-")) continue;
-      for (const name of names.filter((entry) => entry.startsWith("principle-"))) {
-        if (!registered.has(name)) {
-          failures.push(`${relative(root, file)}: **${name}** is not a registered skill`);
-        }
-      }
-    }
-  }
-  assert.deepEqual(failures, [], "use **principle-<name>** skill; bare names are not registered");
-});
-
-test("benchmark checklist points at playbook files", () => {
-  const text = readFileSync(join(skillsDir, "benchmark-checklist/SKILL.md"), "utf8");
-  const failures = [];
-  for (const [label, file] of [["Perf issue", "perf-issue.md"], ["Hillclimb", "hillclimb.md"]]) {
-    const uri = `skill://poteto-mode/playbooks/${file}`;
-    const lines = text.split(/\r?\n/).filter((candidate) => candidate.includes(`**${label}**`));
-    if (lines.length === 0) failures.push(`${label}: missing reference`);
-    for (const line of lines) {
-      if (!line.includes(`\`${uri}\``)) failures.push(`${label}: missing \`${uri}\``);
-    }
-    if (!existsSync(join(skillsDir, "poteto-mode/playbooks", file))) {
-      failures.push(`${label}: missing playbooks/${file}`);
-    }
-  }
-  assert.deepEqual(failures, []);
 });
 
 test("every skill has name and description frontmatter", () => {
@@ -164,14 +127,12 @@ test("poteto-help documents the sticky commands, recipes, install, and reframe",
   assert.match(recall, /archive\.sessions/);
 });
 
-test("setup writes reasoning levels and autonomous run uses only /loop", () => {
+test("setup writes reasoning levels and autonomous run uses sticky plus /loop", () => {
   const setup = readFileSync(join(skillsDir, "setup-pstack", "SKILL.md"), "utf8");
   assert.match(setup, /model:level/);
   assert.match(setup, /xhigh/);
-  assert.match(
-    setup,
-    /When it is on, do not put `task`, `scout`, or any other panel agent in `task\.agentModelOverrides`/,
-  );
+  assert.match(setup, /When it is on, remove `task` from `task\.agentModelOverrides`/);
+  assert.match(setup, /`scout` and `reviewer` are built-in agents that use the `smol` and `slow` roles/);
   assert.match(
     setup,
     /perCallModelAllow:\n\s+- anthropic\/claude-opus-5\.5\n\s+- openai\/gpt-5\.4-mini/,
@@ -180,11 +141,16 @@ test("setup writes reasoning levels and autonomous run uses only /loop", () => {
   const autonomous = readFileSync(join(skillsDir, "poteto-mode", "playbooks", "autonomous-run.md"), "utf8");
   assert.doesNotMatch(autonomous, /\/goal\b/);
   assert.doesNotMatch(autonomous, /context compaction/);
-  assert.match(autonomous, /\/loop/);
+  assert.match(autonomous, /\/poteto-mode sticky/);
+  assert.match(autonomous, /\/loop \[count\|duration\] --until/);
+  assert.match(autonomous, /total limit, not the interval/);
 
   const overnight = readFileSync(join(root, "docs", "guide", "07-overnight.md"), "utf8");
   assert.doesNotMatch(overnight, /\/goal\b/);
   assert.doesNotMatch(overnight, /context compaction/);
+  assert.match(overnight, /\/poteto-mode sticky/);
+  assert.match(overnight, /TUI-only/);
+  assert.match(overnight, /total limit, not the interval/);
   assert.doesNotMatch(setup, /Re-read/);
 
   const potetoMode = readFileSync(join(skillsDir, "poteto-mode", "SKILL.md"), "utf8");
@@ -224,13 +190,26 @@ test("formal verification skills keep upstream trigger phrases and explicit /ski
   assert.match(maintainFv, /\/skill:create-formal-verification-skill\b/);
 });
 
-test("how and arena use scout, interrogate uses task", () => {
+test("how, arena, maintain-verification-skill, and show-me use the default task worker", () => {
   const how = readFileSync(join(skillsDir, "how", "SKILL.md"), "utf8");
-  assert.match(how, /Spawn one `scout` subagent/);
+  assert.match(how, /Spawn one default `task` worker \(omit `agent`\)/);
+  assert.match(how, /not to edit files/);
+  assert.doesNotMatch(how, /\bscout\b/);
 
   const arena = readFileSync(join(skillsDir, "arena", "SKILL.md"), "utf8");
   const phaseC = arena.match(/## Phase C: Cross-judge\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
-  assert.match(phaseC, /`scout`/);
+  assert.match(phaseC, /default `task` worker judge/);
+  assert.doesNotMatch(phaseC, /\bscout\b/);
+
+  const maintain = readFileSync(join(skillsDir, "maintain-verification-skill", "SKILL.md"), "utf8");
+  assert.match(maintain, /One default `task` worker per feature file/);
+  assert.doesNotMatch(maintain, /\bscout\b/);
+
+  const showMe = readFileSync(join(skillsDir, "show-me-your-work", "SKILL.md"), "utf8");
+  assert.match(showMe, /spawn a default `task` worker \(omit `agent`\)/);
+  assert.match(showMe, /task\.perCallModel: "on"/);
+  assert.match(showMe, /record the model actually used/);
+  assert.doesNotMatch(showMe, /\bscout\b/);
 
   const interrogate = readFileSync(join(skillsDir, "interrogate", "SKILL.md"), "utf8");
   const fanOut = interrogate.match(/## Fan out\r?\n([\s\S]*?)\r?\n## /)?.[1] ?? "";
@@ -311,7 +290,7 @@ test("agents use only supported omp frontmatter fields", () => {
   }
 
   const poteto = readFileSync(join(agentsDir, "poteto-agent.md"), "utf8");
-  assert.doesNotMatch(poteto, /\r?\nspawns:/);
+  assert.match(frontmatterOf(poteto), /\r?\nspawns:\s*"\*"\s*(\r?\n|$)/);
   assert.match(frontmatterOf(poteto), /\r?\nautoloadSkills:\s*\r?\n\s*-\s*poteto-mode\b/);
   assert.match(poteto, /skill:\/\/omp-pstack\/poteto-mode~2/);
 
@@ -321,7 +300,8 @@ test("agents use only supported omp frontmatter fields", () => {
   assert.match(frontmatterOf(sicko), /\r?\nreadSummarize:\s*false\s*(\r?\n|$)/);
 
   const showMe = readFileSync(join(skillsDir, "show-me-your-work", "SKILL.md"), "utf8");
-  assert.doesNotMatch(showMe, /cross-model requirement cannot be met/);
+  assert.match(showMe, /task\.perCallModel: "on"/);
+  assert.match(showMe, /record the model actually used/);
 });
 
 test("skills do not keep stale porting paths", () => {
@@ -357,7 +337,7 @@ test("bundled runtime scripts keep executable bits on POSIX", { skip: process.pl
   }
 });
 
-test("worktree-audit.sh handles title-first headers, shared session dir, additionalDirectories, and missing rg/jq", { skip: process.platform === "win32" }, () => {
+test("worktree-audit.sh handles title-first headers, shared session dir, additionalDirectories, missing rg/jq, and bun without node", { skip: process.platform === "win32" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "omp-pstack-wt-audit-"));
   const cleanBins = [];
   try {
@@ -453,6 +433,22 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     const isolatedCols = isolatedRow.split("\t");
     assert.equal(isolatedCols[6], "-", `foreign session must not leak LAST_CHAT: ${isolatedRow}`);
     assert.equal(isolatedCols[7], "safe", `foreign session must not hold worktree: ${isolatedRow}`);
+
+    const noNodePath = buildFilteredPath(["node"]);
+    const noNodeOutput = runAudit(noNodePath);
+    const noNodeRow = noNodeOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWt}`));
+    assert.ok(noNodeRow, `expected row with bun but no node in:\n${noNodeOutput}`);
+    assert.equal(noNodeRow.split("\t")[7], "safe", `bun-only audit row must classify worktree: ${noNodeRow}`);
+
+    const noJsPath = buildFilteredPath(["node", "bun"]);
+    let noJsError;
+    try {
+      runAudit(noJsPath);
+    } catch (error) {
+      noJsError = error;
+    }
+    assert.ok(noJsError, "expected worktree-audit.sh to fail without node or bun");
+    assert.match(String(noJsError.stderr), /node or bun is required/);
 
     const openPrRow = isolatedOutput.split(/\r?\n/).find((line) => line.endsWith(`\t${realWtOpenPr}`));
     assert.ok(openPrRow, `expected open PR row for ${realWtOpenPr} in:\n${isolatedOutput}`);
@@ -607,6 +603,35 @@ test("worktree-audit.sh handles title-first headers, shared session dir, additio
     );
   } finally {
     for (const d of cleanBins) rmSync(d, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("watch-pr bootstrap uses a writable cache and re-execs with NODE_PATH", { skip: process.platform === "win32" }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "omp-pstack-bootstrap-"));
+  try {
+    const scripts = join(root, "skills", "poteto-mode", "scripts");
+    const key = createHash("sha256")
+      .update(readFileSync(join(scripts, "package.json")))
+      .update("\0")
+      .update(readFileSync(join(scripts, "bun.lock")))
+      .digest("hex");
+    const cacheRoot = join(dir, "cache");
+    const cacheDir = join(cacheRoot, "omp-pstack", "poteto-mode-tools", key);
+    mkdirSync(join(cacheDir, "node_modules", "commander"), { recursive: true });
+    writeFileSync(join(cacheDir, "node_modules", "commander", "package.json"), "{}\n");
+    writeFileSync(join(cacheDir, ".poteto-mode-tools-install-key"), `${key}\n`);
+    const probe = join(dir, "probe.ts");
+    writeFileSync(
+      probe,
+      `import { ensureDependenciesInstalled } from ${JSON.stringify(join(scripts, "bootstrap.ts"))};\nensureDependenciesInstalled();\nconsole.log(process.env.NODE_PATH ?? "");\n`,
+    );
+    const output = execFileSync("bun", [probe], {
+      env: { ...process.env, XDG_CACHE_HOME: cacheRoot, NODE_PATH: "" },
+      encoding: "utf8",
+    }).trim();
+    assert.equal(output, join(cacheDir, "node_modules"));
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

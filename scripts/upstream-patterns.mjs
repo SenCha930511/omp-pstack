@@ -15,6 +15,7 @@ export const FORBIDDEN_PATTERNS = [
   { label: "/deslop", regex: /\/deslop\b/ },
   { label: "run_in_background", regex: /\brun_in_background\b/ },
   { label: "Custom Mode", regex: /\bCustom Mode\b/ },
+  { label: "the ... control skill", regex: /\bthe\s+(?:[a-z-]+\s+){0,2}control skill\b/i },
 ];
 
 export function findForbiddenReferences(text) {

@@ -12,7 +12,14 @@
 #   merge into; pass -b when they differ.
 set -u
 
-command -v node >/dev/null 2>&1 || { echo "node is required for worktree-audit JSON parsing" >&2; exit 1; }
+if command -v node >/dev/null 2>&1; then
+	js_runtime=node
+elif command -v bun >/dev/null 2>&1; then
+	js_runtime=bun
+else
+	echo "node or bun is required for worktree-audit JSON parsing" >&2
+	exit 1
+fi
 
 base=""
 while [ $# -gt 0 ]; do
@@ -67,7 +74,7 @@ fi
 # neither can.
 normalize_prs_tsv() {
 	local source_kind="$1"
-	node -e '
+	"$js_runtime" -e '
 		const fs = require("node:fs");
 		const kind = process.argv[1];
 		try {
@@ -114,7 +121,7 @@ collect_repo_transcripts() {
 		fi
 	fi
 	local default_sessions_root="${agent_dir%/}/sessions"
-	node -e '
+	"$js_runtime" -e '
 		const fs = require("node:fs");
 		const path = require("node:path");
 
