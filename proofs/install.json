@@ -4,12 +4,12 @@
   "command": "npm run proof:install",
   "package": {
     "name": "omp-pstack",
-    "version": "0.4.1"
+    "version": "0.4.2"
   },
   "inputs": [
     {
       "path": "AGENT-INSTALL.md",
-      "sha256": "411425be2c27f5d0d8d10c322f737c830efc422553bcf794e40169d1d4681b05"
+      "sha256": "b6394a0be511b29864f8e737491b065738aaaccf10a9e1b14529a16dcd89f8eb"
     },
     {
       "path": "LICENSE",
@@ -21,7 +21,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9378a15283870ba0d46f7e1bcd7215961d524c24824320d21d4687357dd972be"
+      "sha256": "7cdba9db797d056f79e95cc2dfec466d53c4be55a4d048f100cf1d419ce05c27"
     },
     {
       "path": "agents/comment-sicko.md",
@@ -37,7 +37,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "82dcd86a16b95ba297fa2434d5660545f99903a6484b005887246ebedf5f6943"
+      "sha256": "76b2f174aa14abec26f450600038ca94b125bb699a38fe8222131b3b9b20d29e"
     },
     {
       "path": "scripts/command-probe.mjs",
