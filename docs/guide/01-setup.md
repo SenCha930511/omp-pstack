@@ -8,7 +8,7 @@ omp-pstack is an omp plugin. You install it once, optionally route a model to ea
 omp --version
 ```
 
-omp 19.2 or newer. For an npm install, Node 22 or newer.
+omp 19.4 or newer. For an npm install, Node 22 or newer.
 
 ## Install from this repository's marketplace
 
@@ -142,7 +142,7 @@ omp resolves a subagent model in this order:
 2. The agent's frontmatter `model`
 3. The parent session's model
 
-An unconfigured agent inherits the parent model. omp has no special `inherit` value. Leave the agent out of the mapping to inherit.
+An agent with no override and no frontmatter `model` inherits the parent model. omp has no special `inherit` value. Leave the agent out of the mapping to inherit. `scout` and `reviewer` use the built-in `smol` and `slow` roles by default.
 
 For the panel skills, `/skill:swarm`, `/skill:arena`, and `/skill:interrogate`, setup can enable per-call model selection (with optional `task.perCallModelAllow` narrowing):
 
@@ -154,7 +154,7 @@ task:
     - openai/gpt-5.4
 ```
 
-Per-call models must be granted by a chat role configured outside project settings, the selected agent's frontmatter `model` when that agent is bundled or user-level, or the parent session's model. `task.perCallModelAllow` is optional narrowing. Without per-call selection, every seat uses the agent's configured model. Do not put an agent used by a panel in `task.agentModelOverrides`, because a per-call `model` and an override conflict.
+Per-call models must be granted by a chat role configured outside project settings, the selected agent's frontmatter `model` when that agent is bundled or user-level, or the parent session's model. `task.perCallModelAllow` is optional narrowing. Without per-call selection, every seat uses the agent's configured model. Do not put `task` in `task.agentModelOverrides` when per-call selection is on, because a per-call `model` and an override conflict.
 
 Setup can also enable `task.isolation.enabled: true`, which lets parallel code-editing subagents run in separate copy-on-write worktrees when a brief passes `isolated: true`.
 
@@ -171,7 +171,7 @@ Say yes to the first when you want an agent to check its own UI, CLI, or service
 pstack spends extra tokens on subagents and review panels. To spend fewer:
 
 - Rerun `/skill:setup-pstack` with a smaller budget or cheaper models. A strong model in the main chat with cheaper models for the implementation agents is a good split.
-- Leave an agent out of the mapping so it inherits the parent model.
+- Leave an agent with no frontmatter model out of the mapping so it inherits the parent model. `scout` and `reviewer` use the `smol` and `slow` roles.
 - Shorten a panel list. Each entry runs one subagent.
 - Save `/poteto-mode` for work that needs rigor. A small, obvious edit does not.
 

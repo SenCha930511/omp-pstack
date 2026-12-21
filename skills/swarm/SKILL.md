@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Start
 
-Open a todolist with one entry per phase before launching anything.
+Open a todo list with one entry per phase before launching anything.
 
 1. Frame
 2. Fan out
@@ -19,7 +19,7 @@ Open a todolist with one entry per phase before launching anything.
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick the worker model from the configured panel models. When `task.perCallModel` is on, pick an operator-approved model (narrowed by `task.perCallModelAllow` if set) and pass it as the per-call `model`; when it is off, omit `model`, so every worker uses the `task` agent's configured model (unconfigured agents run on the parent model) and there is no model race. If OMP rejects a model as unsupported, stop and report it; do not substitute another. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
+3. Pick the worker model from the configured panel models. When `task.perCallModel` is on, pick an operator-approved model (narrowed by `task.perCallModelAllow` if set) and pass it as the per-call `model`; when it is off, omit `model`, so every worker uses the `task` agent's configured model (unconfigured agents run on the parent model) and there is no model race. If OMP rejects a model as unsupported, fall back to omitting the model so the worker uses its configured model, then to an approved model of the same family, and say which model ran. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out

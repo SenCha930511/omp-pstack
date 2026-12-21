@@ -3,6 +3,7 @@ name: poteto-agent
 description: pstack implementation delegate. Use for delegates, not as the runner for `/poteto-mode` itself. Spawn a fresh `poteto-agent` for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. Autoloads the bundled poteto-mode skill before any work, including its Principles index. Substituting a generic agent skips that contract and drifts.
 autoloadSkills:
   - poteto-mode
+spawns: "*"
 ---
 
 # Poteto subagent

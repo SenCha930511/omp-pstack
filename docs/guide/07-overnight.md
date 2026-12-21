@@ -20,7 +20,7 @@ Make the loop autonomous only after all four hold. Until then, run it while you 
 A good handoff has the goal, the finish condition, permissions, and an escape hatch. It does not need to be long:
 
 ```text
-/poteto-mode im going to bed. migrate every caller to the new parser in a fresh worktree off main.
+/poteto-mode sticky im going to bed. migrate every caller to the new parser in a fresh worktree off main.
 done means zero old callers, all parser fixtures pass, old api deleted.
 keep a decision log. don't ask me before committing.
 if you're truly stuck after a few hours, stop and write up why.
@@ -38,7 +38,7 @@ Walk through what each line buys you:
 - "done means..." turns the goal into checks every iteration can run.
 - "fresh worktree off main" keeps the run from colliding with anything else you have open.
 - "don't ask me before committing" pre-answers the permission the agent would otherwise block on.
-- `/loop` is omp's built-in loop, not a pstack skill. The prompt is what each iteration runs.
+- `/loop` is omp's built-in loop, not a pstack skill, and it is TUI-only. The prompt is what each iteration runs. A count or duration is the total limit, not the interval.
 - The escape hatch lets it stop at a genuine dead end and write up why, which beats eight hours of creative goal reinterpretation.
 
 `/loop` takes an optional limit and an optional continue condition before the prompt:
@@ -81,7 +81,7 @@ When you are back, ask for the run in review form:
 /skill:show-me-your-work catch me up on what you did last night
 ```
 
-Before the skill hands back its summary, it spawns a reviewer on a different model family to read the trail and the transcript, and the reply ends with an Attention section listing what deserves your scrutiny. Read that section first, then the log rows it points at. You are auditing decisions, not re-reading the whole night.
+Before the skill hands back its summary, it spawns a default `task` worker reviewer with a read-only brief. Cross-model review needs `task.perCallModel: "on"` or an agent configured with a different model family; when that is off, the reply records the model actually used. The reply ends with an Attention section listing what deserves your scrutiny. Read that section first, then the log rows it points at. You are auditing decisions, not re-reading the whole night.
 
 For a quick status instead of an audit, run [`/skill:ketchup`](../../skills/ketchup/SKILL.md) in the chat that ran the work. It reads only, and tells you in plain words what changed since your last message, with the screenshots and small diagrams the work produced. Then it lists each call waiting on you, such as a merge, an approval, or a choice between options, with its pick, the evidence, and the risk, so you can decide from the reply alone. [`/skill:ketchup-video`](../../skills/ketchup-video/SKILL.md) shows the same catch-up as a short subtitled video.
 
@@ -107,7 +107,7 @@ A whole program, such as a migration across many packages, has no playbook of it
 /poteto-mode migrate every package to the new store. own it until each one is converted and merged. i'll check in twice a day.
 ```
 
-Every owner, verifier, and worker runs locally, so a queue night is bounded by your machine. Isolate parallel owners in worktrees, and keep the queue small enough that the machine stays responsive.
+Every owner, verifier, and worker runs locally, so a queue night is bounded by your machine. Isolate parallel owners in worktrees, and keep the queue small enough that the machine stays responsive. OMP's default `task.maxRecursionDepth: 1` lets the root spawn owners but stops owners from spawning children; set it to at least 2 if owners should spawn comment-sicko or verifiers themselves.
 
 ## Clean up the worktrees afterward
 

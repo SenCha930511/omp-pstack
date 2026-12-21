@@ -26,14 +26,17 @@ changes are also released under the MIT License.
   bundled agents from `agents/`.
 - `/poteto-mode` provides one-shot `<task>`, `sticky`, `off`, and `status`.
   `/skill:poteto-mode` remains omp's native one-shot and does not enable sticky.
-- Sticky mode injects the full skill as a hidden `custom_message`; `off`
-  filters it.
+- Sticky mode appends a system-prompt pointer on `before_agent_start`; `off`
+  stops it.
 - Prompt-level autonomy follows the skill's Autonomy section: reversible work
   and external actions proceed without asking, while force-pushes to shared
   branches, deploys, data deletion, and customer messages pause for the
   operator. Host approvals are controlled by `tools.approvalMode`.
-- `how` and `arena` use `scout`; `interrogate` uses `task`. `comment-sicko`
-  keeps explicit tools (`read`, `grep`, `glob`, `edit`, `bash`).
+- `how`, `arena`, `maintain-verification-skill`, `show-me-your-work`, and
+  `interrogate` use the default `task` worker. `comment-sicko` has no `tools`
+  field and sets `readSummarize: false`. `poteto-agent` declares `spawns: "*"`.
+  Built-in `scout` and `reviewer` keep their `smol` and `slow` roles unless
+  overridden.
 - Skills are registered; all but `setup-pstack` are hidden from the model catalog, and `/skill:<name>` and `skill://<name>` both resolve them.
 - The extension was reduced to omp-only code paths.
 

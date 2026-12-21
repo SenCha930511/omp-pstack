@@ -16,7 +16,7 @@ Install these tools:
 - Node.js 22.19.0 from `.node-version`.
 - npm 11.21.2 from `.github/actions/setup-npm/action.yml`.
 - Bun 1.4.4 from `.bun-version`.
-- OMP 19.2.1 from `package-lock.json`, available as `omp` on `PATH`.
+- OMP 19.4.11 from `package-lock.json`, available as `omp` on `PATH`.
 - TypeScript 7.0.2 from `package-lock.json`.
 
 The CI setup action verifies Node.js, npm, Bun, OMP, and TypeScript. Install the exact dependencies and run the full check:
