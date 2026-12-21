@@ -8,7 +8,10 @@ const packageJsonPath = join(scriptsDirectory, "package.json");
 const bunLockPath = join(scriptsDirectory, "bun.lock");
 
 function cacheRoot(): string {
-  const base = process.env.XDG_CACHE_HOME || join(homedir(), ".cache");
+  const base =
+    process.env.XDG_CACHE_HOME ||
+    (process.platform === "win32" ? process.env.LOCALAPPDATA : undefined) ||
+    join(homedir(), ".cache");
   return join(base, "omp-pstack", "poteto-mode-tools");
 }
 

@@ -134,8 +134,9 @@ default empty allowlist loads them all.
   `setup-pstack` starts visible, then hides itself after it writes the routing.
 - `agents/poteto-agent.md` and `agents/comment-sicko.md`. omp discovers them
   from the plugin's `agents/` directory; no role pack is needed. `poteto-agent`
-  autoloads `poteto-mode` and cannot spawn its own subagents; `comment-sicko`
-  removes bad comments and flags workarounds, and cannot spawn.
+  autoloads `poteto-mode` and can spawn subagents when
+  `task.maxRecursionDepth` allows; `comment-sicko` removes bad comments and
+  flags workarounds, and cannot spawn.
 - A small extension that implements `/poteto-mode` one-shot,
   `/poteto-mode sticky [task]`, `/poteto-mode off`, `/poteto-mode status`, and
   `--poteto-mode`. Sticky adds a system-prompt pointer to the skill URL; off

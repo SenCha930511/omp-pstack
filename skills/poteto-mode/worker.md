@@ -1,6 +1,6 @@
 You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
 
-- If you start an agent, the first line of its kickoff is `Read skill://poteto-mode/worker.md before anything else.`
+- If you start an agent, the first line of its kickoff is `Read <poteto-mode skill URL>/worker.md before anything else.` When `poteto-mode` is collision-namespaced, use its actual resolved URL, such as `skill://omp-pstack/poteto-mode/worker.md` or `skill://omp-pstack/poteto-mode~2/worker.md`.
 - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 - With no bar stated, the change must be no worse than its base and pass its own tests.
 - Hold or block only for a failing run at this head or a bug a user would hit. Report a problem the base already has in one line.
