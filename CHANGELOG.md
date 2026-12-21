@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.2 - 2026-12-21
+
+### Poteto Mode
+
+- Hardened `/poteto-mode` skill lookup, sticky prompt normalization, and image forwarding.
+- Restored `spawns: "*"` on `poteto-agent` and documented nested spawn depth for multi-phase runs.
+- Routed `how`, `arena`, `maintain-verification-skill`, and `show-me-your-work` through the default `task` worker with read-only briefs.
+- Added model fallback handling and trimmed the task schema to the documented dynamic fields.
+
+### Skills
+
+- Restored five upstream verbatim files and removed redundant local principle rewrites.
+- Aligned skill URL references, `/loop` semantics, and Cursor-only terminology.
+- `worktree-audit.sh` now supports node or bun, and `watch-pr` caches dependencies in a writable location.
+
+### Packaging
+
+- Raised the omp requirement to 19.4 and refreshed the install proof and docs.
+
 ## 0.4.1 - 2026-12-08
 
 ### Poteto Mode
