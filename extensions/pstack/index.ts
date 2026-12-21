@@ -1,4 +1,11 @@
-import type { BuiltSkillPromptMessage, ExtensionAPI, ExtensionContext, InputEvent, Skill } from "@oh-my-pi/pi-coding-agent";
+import type {
+  BuiltSkillPromptMessage,
+  ExtensionAPI,
+  ExtensionContext,
+  InputEvent,
+  Skill,
+  SkillPromptDetails,
+} from "@oh-my-pi/pi-coding-agent";
 
 const MODE_ENTRY = "pstack-mode";
 const SKILL_NAME = "poteto-mode";
@@ -65,8 +72,10 @@ function isPotetoSkill(skill: Skill, skillName: string): boolean {
   );
 }
 
-function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
-  const candidates = pi.pi.getActiveSkills().filter((skill) => isPotetoSkill(skill, SKILL_NAME));
+function findPotetoSkill(pi: ExtensionAPI, ctx: ExtensionContext): Skill | undefined {
+  const sessionSkills: readonly Skill[] | undefined = ctx.skills;
+  const skills = sessionSkills === undefined ? (pi.pi?.getActiveSkills?.() ?? []) : sessionSkills;
+  const candidates = skills.filter((skill) => isPotetoSkill(skill, SKILL_NAME));
   return (
     candidates.find((skill) => skill.name === SKILL_NAME) ??
     candidates.find(
@@ -85,6 +94,46 @@ function findPotetoSkill(pi: ExtensionAPI): Skill | undefined {
 
 function skillUrl(skill: Skill): string {
   return `skill://${skill.name}`;
+}
+
+type RichTextParts = NonNullable<SkillPromptDetails["richText"]>;
+type RichTextPart = RichTextParts[number];
+type RichTextNodeLike = { readonly type?: unknown; readonly n?: unknown; readonly content?: unknown };
+
+function isUnknownArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRichTextNodeLike(value: unknown): value is RichTextNodeLike {
+  return typeof value === "object" && value !== null;
+}
+
+function collectImageSlots(value: unknown, slots: Set<number>): void {
+  if (typeof value === "string") return;
+  if (isUnknownArray(value)) {
+    for (const part of value) collectImageSlots(part, slots);
+    return;
+  }
+  if (!isRichTextNodeLike(value)) return;
+  if ((value.type === "image" || value.type === "video") && typeof value.n === "number") {
+    slots.add(value.n);
+    return;
+  }
+  if (value.type === "paste") collectImageSlots(value.content, slots);
+}
+
+function withImageSlots(details: SkillPromptDetails, images?: AttachedImages): SkillPromptDetails {
+  if (!images?.length || !details.richText) return details;
+  const slots = new Set<number>();
+  collectImageSlots(details.richText, slots);
+  let richText: RichTextPart[] | undefined;
+  for (let n = 1; n <= images.length; n++) {
+    if (slots.has(n)) continue;
+    richText ??= [...details.richText];
+    if (richText.length) richText.push(" ");
+    richText.push({ type: "image", n });
+  }
+  return richText ? { ...details, richText } : details;
 }
 
 function buildStickyPrompt(skill: Skill): string {
@@ -137,7 +186,7 @@ export default function (pi: ExtensionAPI) {
       typeof pi.getFlag === "function" &&
       pi.getFlag(FLAG_NAME) === true
     ) {
-      if (!findPotetoSkill(pi)) {
+      if (!findPotetoSkill(pi, ctx)) {
         notify(
           ctx,
           "pstack skill is not loaded. Check skills.includeSkills, skills.ignoredSkills, or disabledExtensions.",
@@ -154,7 +203,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   function enableMode(ctx: ExtensionContext): boolean {
-    if (!findPotetoSkill(pi)) {
+    if (!findPotetoSkill(pi, ctx)) {
       notify(
         ctx,
         "pstack skill is not loaded. Check skills.includeSkills, skills.ignoredSkills, or disabledExtensions.",
@@ -199,7 +248,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   async function sendOneShotSkill(ctx: ExtensionContext, task: string, images?: AttachedImages): Promise<void> {
-    const skill = findPotetoSkill(pi);
+    const skill = findPotetoSkill(pi, ctx);
     if (!skill) {
       notify(
         ctx,
@@ -218,8 +267,8 @@ export default function (pi: ExtensionAPI) {
     }
     const content =
       images && images.length > 0 ? [{ type: "text" as const, text: built.message }, ...images] : built.message;
-    // RPC and ACP use the tracked user-message path; only the interactive TUI
-    // can fire a custom message without awaiting it.
+    // RPC, print, and ACP use the tracked user-message path. The TUI's
+    // sendMessage is fire-and-forget; asynchronous failures are reported by the host.
     const useSkillPromptMessage = typeof pi.sendMessage === "function" && ctx.mode === "tui";
     if (useSkillPromptMessage) {
       try {
@@ -229,7 +278,7 @@ export default function (pi: ExtensionAPI) {
             content,
             display: true,
             attribution: "user",
-            details: built.details,
+            details: withImageSlots(built.details, images),
           },
           { triggerTurn: true },
         );
@@ -306,10 +355,13 @@ export default function (pi: ExtensionAPI) {
   pi.on("input", (event, ctx) => {
     if (isSubagent(ctx)) return;
     pendingCommandImages = undefined;
-    const match = /^\s*\/poteto-mode(?:\s+([\s\S]*))?$/.exec(event.text);
+    const leadingTrimmed = event.text.trimStart();
+    const match = /^\/poteto-mode(?:\s+([\s\S]*))?$/.exec(leadingTrimmed);
     if (!match) return;
-    const parsed = parsePotetoCommand(match[1] ?? "");
-    const normalized = event.text !== event.text.trimStart() ? { text: event.text.trim() } : undefined;
+    const rawArgs = (match[1] ?? "").trim();
+    const parsed = parsePotetoCommand(rawArgs);
+    const canonical = rawArgs ? `/poteto-mode ${rawArgs}` : "/poteto-mode";
+    const normalized = canonical !== event.text ? { text: canonical } : undefined;
     if (parsed.kind === "usage" || parsed.kind === "status" || parsed.kind === "off") {
       return normalized;
     }
@@ -325,7 +377,7 @@ export default function (pi: ExtensionAPI) {
       }
       return normalized;
     }
-    const skill = findPotetoSkill(pi);
+    const skill = findPotetoSkill(pi, ctx);
     const skillCommand = skill ? findSkillCommandName(skill) : undefined;
     if (skillCommand) {
       return { text: `/${skillCommand} ${parsed.task}` };
@@ -339,7 +391,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", (event, ctx) => {
     if (isSubagent(ctx) || !potetoMode || event.reason === "revive") return;
     if (event.systemPrompt.some((section) => section.includes(MODE_MARKER))) return;
-    const skill = findPotetoSkill(pi);
+    const skill = findPotetoSkill(pi, ctx);
     if (!skill) return;
     return { systemPrompt: [...event.systemPrompt, buildStickyPrompt(skill)] };
   });

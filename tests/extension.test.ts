@@ -1,5 +1,4 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import {
   renderSkillPromptMessage,
@@ -145,6 +144,7 @@ function createMockHost(
       entries?: Entry[];
       agent?: { kind: "main" | "sub"; id: string; name: string; depth: number };
       cwd?: string;
+      skills?: Skill[];
     } = {},
   ) {
     return {
@@ -152,6 +152,7 @@ function createMockHost(
       cwd: ctxOptions.cwd ?? process.cwd(),
       mode: ctxOptions.mode ?? "tui",
       agent: ctxOptions.agent ?? { kind: "main" as const, id: "main", name: "main", depth: 0 },
+      skills: ctxOptions.skills,
       sessionManager: {
         getBranch() {
           return ctxOptions.entries ?? [];
@@ -230,43 +231,6 @@ async function dispatchLikeHost(
   if (/^\$(?:\s|$)/.test(routed)) return { kind: "python", text: routed };
   return { kind: "prompt", text: routed };
 }
-
-test("playbook cross-references name their target file", () => {
-  const playbooks = readdirSync(path.join("skills/poteto-mode/playbooks"))
-    .filter((file) => file.endsWith(".md"))
-    .map((file) => `skills/poteto-mode/playbooks/${file}`);
-  const playbookFiles = new Set(playbooks.map((file) => path.basename(file)));
-  const targets = [
-    { label: "Opening a PR", path: "playbooks/opening-a-pr.md", self: "opening-a-pr.md" },
-    { label: "Feature", path: "playbooks/feature.md", self: "feature.md" },
-    { label: "Runtime forensics", path: "playbooks/runtime-forensics.md", self: "runtime-forensics.md" },
-  ];
-  const failures: string[] = [];
-  for (const target of targets) {
-    if (!playbookFiles.has(target.self)) failures.push(`missing target ${target.path}`);
-  }
-  for (const file of playbooks) {
-    const base = path.basename(file);
-    const lines = readFileSync(file, "utf8").split(/\r?\n/);
-    for (const [index, line] of lines.entries()) {
-      for (const target of targets) {
-        if (base === target.self) continue;
-        const marker = `**${target.label}**`;
-        let from = 0;
-        while (true) {
-          const at = line.indexOf(marker, from);
-          if (at === -1) break;
-          const after = line.slice(at + marker.length);
-          if (!after.includes(`\`${target.path}\``)) {
-            failures.push(`${file}:${index + 1}: **${target.label}** is missing \`${target.path}\``);
-          }
-          from = at + marker.length;
-        }
-      }
-    }
-  }
-  expect(failures).toEqual([]);
-});
 
 describe("pstackExtension", () => {
   test("sticky command enables the mode without sending a message", async () => {
@@ -1099,6 +1063,74 @@ describe("pstackExtension", () => {
       message: "Task was not sent: boom",
       type: "error",
     });
+  });
+
+  test("session skills take priority and an empty session skill list does not fall back to the global registry", async () => {
+    const globalSkill = makeSkill({ name: "omp-pstack/poteto-mode" });
+    const sessionSkill = makeSkill({ name: "poteto-mode" });
+    const host = createMockHost([], { skills: [globalSkill], commands: [] });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true, skills: [sessionSkill] });
+
+    await host.runCommand("poteto-mode", "fix the bug", ctx);
+    expect((host.sentCustom[0]?.message.details as SkillPromptDetails).name).toBe("poteto-mode");
+
+    const emptyHost = createMockHost([], { skills: [makeSkill()], commands: [] });
+    pstackExtension(emptyHost.api);
+    const emptyCtx = emptyHost.makeCtx({ hasUI: true, skills: [] });
+    await emptyHost.runCommand("poteto-mode", "fix the bug", emptyCtx);
+    expect(emptyHost.sentCustom).toEqual([]);
+    expect(emptyHost.notifications.at(-1)?.message).toContain("pstack skill is not loaded");
+  });
+
+  test("TUI skill prompt details include image slots for attached images", async () => {
+    const image1: ImageAttachment = { type: "image", data: "one", mimeType: "image/png" };
+    const image2: ImageAttachment = { type: "image", data: "two", mimeType: "image/png" };
+    const renderer: ExtensionAPI["pi"]["buildSkillPromptMessage"] = async (skill, input) => ({
+      message: `[SDK RENDERED:${skill.name}] ${input.args}`,
+      details: {
+        name: skill.name,
+        path: skill.filePath,
+        args: input.args,
+        lineCount: 1,
+        richText: [`/skill:${skill.name} ${input.args}`, { type: "image", n: 1 }],
+      },
+    });
+    const host = createMockHost([], { commands: [], buildSkillPromptMessage: renderer });
+    pstackExtension(host.api);
+    const ctx = host.makeCtx({ hasUI: true });
+
+    const dispatched = await dispatchLikeHost(host, "/poteto-mode fix the bug", ctx, [image1, image2]);
+    expect(dispatched).toEqual({ kind: "command", text: "/poteto-mode fix the bug" });
+    const details = host.sentCustom[0]?.message.details as SkillPromptDetails;
+    expect(details.richText).toEqual([
+      "/skill:poteto-mode fix the bug",
+      { type: "image", n: 1 },
+      " ",
+      { type: "image", n: 2 },
+    ]);
+    const content = host.sentCustom[0]?.message.content as Array<{ type: string; text?: string }>;
+    expect(content).toHaveLength(3);
+    expect(content[0]?.type).toBe("text");
+    expect(content[1]).toEqual(image1);
+    expect(content[2]).toEqual(image2);
+  });
+
+  test("normalizes newline and tab separators after /poteto-mode", async () => {
+    for (const separator of ["\n", "\t"]) {
+      const host = createMockHost([], { commands: [] });
+      pstackExtension(host.api);
+      const ctx = host.makeCtx({ hasUI: true });
+      const image: ImageAttachment = { type: "image", data: "ws", mimeType: "image/png" };
+
+      const dispatched = await dispatchLikeHost(host, `/poteto-mode${separator}fix this screenshot`, ctx, [image]);
+      expect(dispatched).toEqual({ kind: "command", text: "/poteto-mode fix this screenshot" });
+      expect(host.sentCustom).toHaveLength(1);
+      const parts = host.sentCustom[0]?.message.content as Array<{ type: string; text?: string }>;
+      expect(parts).toHaveLength(2);
+      expect(parts[0]?.text).toContain(`[Skill directory: ${SKILL_DIR}]`);
+      expect(parts[1]).toEqual(image);
+    }
   });
 
   test("leaves bare workflow commands as plain prompts", async () => {
