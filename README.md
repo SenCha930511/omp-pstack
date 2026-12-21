@@ -13,6 +13,8 @@ agents, adapted for **omp (oh-my-pi)**. This is an omp-only fork of
 [`@casualjim/pi-pstack`](https://github.com/casualjim/pi-mimir), which is a fork
 of [Cursor's pstack](https://github.com/cursor/plugins/tree/main/pstack).
 
+omp 19.4 or newer is required. Node 22 or newer is required for npm installs.
+
 ## Install
 
 From this repo's own marketplace:

@@ -17,7 +17,7 @@ Enumerate the models omp exposes this session (`/models`, or the model registry'
 
 ### 2. Load current state
 
-Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `.omp/config.yml` if present). Unconfigured agents inherit the parent model.
+Read `task.agentModelOverrides` from `<agent dir>/config.yml` (and the project `.omp/config.yml` if present). An agent runs on its `task.agentModelOverrides` entry, then its frontmatter `model` or role, then the parent model. Only an agent with no override and no frontmatter model inherits the parent model.
 
 ### 3. Budget, map, and confirm
 
@@ -31,7 +31,7 @@ Show every pstack agent with its model and thinking level. Write the pair as `mo
 - `scout` (read-only investigator)
 - `reviewer` (review specialist)
 
-To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"`, and optionally `task.perCallModelAllow` to narrow the allowed list. When it is on, do not put `task`, `scout`, or any other panel agent in `task.agentModelOverrides`; a per-call model and an override on the same agent conflict. When it is off, you may map those agents. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
+To inherit the parent model, leave the agent out of the mapping; omp has no special inherit value. `scout` and `reviewer` are built-in agents that use the `smol` and `slow` roles unless you override them. For panel skills (`arena`, `swarm`, `interrogate`), ask whether to enable per-call model selection: `task.perCallModel: "on"`, and optionally `task.perCallModelAllow` to narrow the allowed list. When it is on, remove `task` from `task.agentModelOverrides`; a per-call model and an override on the same agent conflict. When it is off, you may map `task`. Also ask whether to enable `task.isolation.enabled: true` so parallel subagents can run in isolated copy-on-write worktrees (`isolated: true`).
 
 ### 4. Validate
 
@@ -60,7 +60,7 @@ task:
     enabled: true # when subagent isolation was approved
 ```
 
-With per-call selection off, `task` and `scout` may also appear in `agentModelOverrides`; omit them from that mapping when it is on.
+With per-call selection off, `task` may also appear in `agentModelOverrides`; omit `task` from that mapping when it is on. `scout` and `reviewer` may be mapped to override their built-in roles.
 
 ### 6. Confirm
 

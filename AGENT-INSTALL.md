@@ -21,7 +21,7 @@ profile.
 omp --version
 ```
 
-omp 19.2 or newer. Node 22 or newer for npm installs.
+omp 19.4 or newer. Node 22 or newer for npm installs.
 
 ## 2. Install
 

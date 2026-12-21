@@ -22,7 +22,7 @@ When the cause is unclear, ask for findings, not a fix:
 /skill:how do we dedupe notifications? is there an n+1 when we look up subscribers?
 ```
 
-Ask the question you actually have. [`how`](../../skills/how/SKILL.md) reads the code and answers at the level of a senior engineer onboarding you onto the subsystem, with the runtime flow, the key types, and the non-obvious parts. It starts one read-only `scout` subagent that explores and explains in one pass, then presents that answer with light edits for clarity.
+Ask the question you actually have. [`how`](../../skills/how/SKILL.md) reads the code and answers at the level of a senior engineer onboarding you onto the subsystem, with the runtime flow, the key types, and the non-obvious parts. It starts one default `task` worker with a read-only brief that explores and explains in one pass, checks the worktree is unchanged, then presents that answer with light edits for clarity.
 
 ## Dig up history with `/skill:why`
 
@@ -78,12 +78,12 @@ The [Session pickup playbook](../../skills/poteto-mode/playbooks/session-pickup.
 
 The workflow skills use omp's real agent registry:
 
-- `scout` for read-only investigation, including `/skill:how`.
-- `task` for adversarial review in `/skill:interrogate` and for generic work.
+- `task` for read-only investigation such as `/skill:how` with a read-only brief, adversarial review in `/skill:interrogate`, and generic work.
+- `scout` and `reviewer` as built-in read-only agents that use the `smol` and `slow` roles unless overridden.
 - `poteto-agent` for implementation delegates.
 - `comment-sicko` for `/skill:no-comments`.
 
-Model routing is `task.agentModelOverrides` or the parent model, as [setup](./01-setup.md#route-models-per-agent) describes.
+Model routing is `task.agentModelOverrides`, then the agent's frontmatter model or role, then the parent model, as [setup](./01-setup.md#route-models-per-agent) describes.
 
 **Pitfall:** do not skip this page's skills because "the agent will read the code anyway." An agent that starts editing without a traced model tends to fix the symptom at the first plausible spot. `/skill:how` first is cheaper than the second bug.
 
