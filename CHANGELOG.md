@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.3 - 2026-12-21
+
+### Poteto Mode
+
+- Aligned `poteto-agent` spawn guidance and README with `spawns: "*"` and `task.maxRecursionDepth`.
+- Corrected `swarm` model fallback order and `poteto-mode` override recovery guidance.
+- Added `/poteto-mode sticky` and paced `/loop` conditions to `autopilot-full`.
+- Updated worker kickoff guidance to use the resolved skill URL when names collide.
+
+### Docs and tests
+
+- Clarified `scout` and `reviewer` model inheritance in the recipes guide.
+- Made the bootstrap test resolve `commander` through `NODE_PATH` and added a `LOCALAPPDATA` cache fallback on Windows.
+
 ## 0.4.2 - 2026-12-21
 
 ### Poteto Mode
